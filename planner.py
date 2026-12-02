@@ -211,14 +211,13 @@ def _meal_text(meal: dict) -> str:
     return " ".join(p for p in parts if p).lower()
 
 
-def generate(client: dict, calc_result: dict, targets: dict, days: int = 7, language: str = "English") -> dict:
-    meals_per_day = int(client.get("meals_per_day") or 4)
-    slots = SLOTS.get(meals_per_day, SLOTS[4])
-    slot_names = SLOT_NAMES.get(language, SLOT_NAMES["English"])
-    arabic = language == "Arabic"
-    warnings = list(calc_result.get("warnings", []))
+def suitable_meals(client: dict) -> tuple[list[dict], dict, list[str]]:
+    """(meals this client can have, USDA foods by search term, notes for the specialist).
 
-    library = db.list_meals()
+    Both new plans and single-meal swaps use this, so allergies, dislikes, medical notes and
+    vegetarian/vegan diets are always handled the same way.
+    """
+    library, warnings = db.list_meals(), []
     if not library:
         raise RuntimeError("Your meal library is empty. Add meals on the Meal library page first.")
 
@@ -275,6 +274,73 @@ def generate(client: dict, calc_result: dict, targets: dict, days: int = 7, lang
         if kcal > 0:
             allowed.append({**m, "items": keep, "_kcal": kcal, "_protein": protein,
                             "_removed": [it.get("food") or it["search_term"] for it in removed]})
+    return allowed, found, warnings
+
+
+def _build_items(meal: dict, found: dict, factor: float, language: str) -> list[dict]:
+    """A library meal's foods, scaled and in the plan's language."""
+    items = []
+    for src in meal["items"]:
+        food = found.get(src["search_term"].strip().lower())
+        it = {
+            "food": (src.get("food_ar") if language == "Arabic" else None) or src.get("food") or src["search_term"],
+            "search_term": src["search_term"],
+            "unit": src.get("unit"), "unit_ar": src.get("unit_ar"), "unit_g": src.get("unit_g"),
+            "matched": food["description"] if food else None,
+            "fdc_id": food["fdc_id"] if food else None,
+            "per_100g": food["per_100g"] if food else None,
+            "flags": [],
+        }
+        _set_grams(it, float(src["grams"]) * factor, language)
+        items.append(it)
+    return items
+
+
+def slot_of(meal: dict) -> str | None:
+    """breakfast / snack / lunch / dinner for a meal in a plan (older plans only have the shown name)."""
+    if meal.get("slot"):
+        return meal["slot"]
+    for names in SLOT_NAMES.values():
+        for slot, name in names.items():
+            if name == meal.get("name"):
+                return slot
+    return None
+
+
+def alternatives(client: dict, plan: dict, day: int, index: int, kcal: float | None = None) -> list[dict]:
+    """Other suitable library meals for one place in a plan, scaled to the same calories."""
+    current = plan["days"][day]["meals"][index]
+    slot, language = slot_of(current), plan.get("language") or "English"
+    kcal = kcal or current["totals"]["calories"] or 400
+    protein = current["totals"]["protein_g"]
+    allowed, found, _ = suitable_meals(client)
+    out = []
+    for m in allowed:
+        if slot not in (m.get("slots") or []) or m["id"] == current.get("meal_id"):
+            continue
+        meal = {"name": current["name"], "time": current.get("time"), "slot": slot, "meal_id": m["id"],
+                "title": (m.get("name_ar") if language == "Arabic" else None) or m["name"],
+                "items": _build_items(m, found, max(0.5, min(2.0, kcal / m["_kcal"])), language),
+                "removed": m["_removed"]}
+        for it in meal["items"]:
+            it["nutrients"] = scale(it["per_100g"], it["grams"])
+        meal["totals"] = _sum(it["nutrients"] for it in meal["items"])
+        out.append(meal)
+    # closest in calories (in steps of 10%), then closest in protein
+    out.sort(key=lambda m: (round(abs(m["totals"]["calories"] - kcal) / kcal * 10),
+                            abs(m["totals"]["protein_g"] - protein)))
+    return out
+
+
+def generate(client: dict, calc_result: dict, targets: dict, days: int = 7, language: str = "English") -> dict:
+    meals_per_day = int(client.get("meals_per_day") or 4)
+    slots = SLOTS.get(meals_per_day, SLOTS[4])
+    slot_names = SLOT_NAMES.get(language, SLOT_NAMES["English"])
+    arabic = language == "Arabic"
+    warnings = list(calc_result.get("warnings", []))
+
+    allowed, found, notes = suitable_meals(client)
+    warnings += notes
 
     # Slots with no suitable meal are left out and their calories shared among the others.
     active = [s for s in slots if any(s[0] in (m.get("slots") or []) for m in allowed)]
@@ -325,22 +391,9 @@ def generate(client: dict, calc_result: dict, targets: dict, days: int = 7, lang
             times_used[pick["id"]] = times_used.get(pick["id"], 0) + 1
 
             factor = max(0.5, min(2.0, budget / pick["_kcal"]))
-            items = []
-            for src in pick["items"]:
-                food = found.get(src["search_term"].strip().lower())
-                it = {
-                    "food": (src.get("food_ar") if arabic else None) or src.get("food") or src["search_term"],
-                    "search_term": src["search_term"],
-                    "unit": src.get("unit"), "unit_ar": src.get("unit_ar"), "unit_g": src.get("unit_g"),
-                    "matched": food["description"] if food else None,
-                    "fdc_id": food["fdc_id"] if food else None,
-                    "per_100g": food["per_100g"] if food else None,
-                    "flags": [],
-                }
-                _set_grams(it, float(src["grams"]) * factor, language)
-                items.append(it)
+            items = _build_items(pick, found, factor, language)
             meals.append({
-                "name": slot_names[slot], "time": time,
+                "name": slot_names[slot], "slot": slot, "time": time,
                 "title": (pick.get("name_ar") if arabic else None) or pick["name"],
                 "meal_id": pick["id"], "items": items,
             })

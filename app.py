@@ -1,17 +1,20 @@
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
 import requests  # noqa: E402
-from flask import Flask, g, jsonify, redirect, request, send_from_directory  # noqa: E402
+from flask import Flask, Response, g, jsonify, redirect, request, send_from_directory  # noqa: E402
 
+import assistant  # noqa: E402
 import auth  # noqa: E402
 import calc  # noqa: E402
+import clinic  # noqa: E402
 import db  # noqa: E402
 import planner  # noqa: E402
+import progress  # noqa: E402
 import quickparse  # noqa: E402
 import usda  # noqa: E402
 
@@ -34,7 +37,12 @@ def err(msg, code=400):
 
 # ---------- access control: client health data must not be public ----------
 PUBLIC = {"/login", "/api/auth/login", "/api/auth/signup", "/api/health", "/api/clinic"}
-CLIENT_PATHS = ("/me", "/api/my", "/quick", "/api/analyze", "/api/auth/")
+# shared look and scripts: no client data in them, and the login page needs them
+ASSETS = {"theme.css": "text/css", "ui.js": "text/javascript", "icon.svg": "image/svg+xml",
+          "manifest.webmanifest": "application/manifest+json", "chat.js": "text/javascript",
+          "baloo-latin.woff2": "font/woff2", "baloo-arabic.woff2": "font/woff2"}
+PUBLIC |= {f"/assets/{name}" for name in ASSETS}
+CLIENT_PATHS = ("/me", "/api/my", "/quick", "/api/analyze", "/api/auth/", "/booklet", "/api/booklet/")
 
 
 @app.before_request
@@ -48,6 +56,8 @@ def guard():
         return None
     if not g.user:
         return err("Please log in.", 401) if path.startswith("/api/") else redirect("/login")
+    if g.user["role"] == "admin" and path.startswith("/api/my"):
+        return err("This page is for clients.", 403)
     if g.user["role"] == "admin" or path == "/" or path.startswith(CLIENT_PATHS):
         return None
     return err("Not allowed.", 403) if path.startswith("/api/") else redirect("/me")
@@ -88,6 +98,36 @@ def quick():
 @app.get("/library")
 def library():
     return page("library.html")
+
+
+@app.get("/booklet/<int:pid>")
+def booklet_page(pid):
+    return page("booklet.html")
+
+
+@app.get("/api/booklet/<int:pid>")
+def booklet_data(pid):
+    """Everything the printable booklet needs. Clients can only open their own shared plans."""
+    p, admin = db.get_plan(pid), g.user["role"] == "admin"
+    if not p or not (admin or (p["client_id"] == g.user["client_id"] and p.get("shared"))):
+        return err("Plan not found", 404)
+    return jsonify(clinic.booklet(p, admin))
+
+
+@app.put("/api/plans/<int:pid>/booklet")
+def booklet_settings(pid):
+    p = db.get_plan(pid)
+    if not p:
+        return err("Plan not found", 404)
+    p.update(clinic.clean_booklet(json_body()))
+    return jsonify({k: v for k, v in db.save_plan(p["client_id"], p, pid).items() if k in ("message", "style")})
+
+
+@app.get("/assets/<name>")
+def asset(name):
+    if name not in ASSETS:
+        return err("Not found", 404)
+    return send_from_directory(STATIC, name, mimetype=ASSETS[name])
 
 
 @app.get("/api/health")
@@ -145,21 +185,23 @@ def auth_me():
 
 # ---------- settings (clinic name shown to clients and on printouts) ----------
 @app.get("/api/clinic")
-def clinic_public():
+def clinic_name_public():
     """Only the clinic name, for the login page."""
     return jsonify(clinic=db.get_setting("clinic", ""))
 
 
 @app.get("/api/settings")
 def settings_get():
-    return jsonify(clinic=db.get_setting("clinic", ""))
+    return jsonify(clinic=db.get_setting("clinic", ""), contact=db.get_setting("contact", ""))
 
 
 @app.put("/api/settings")
 def settings_put():
-    clinic = ((request.get_json(silent=True) or {}).get("clinic") or "").strip()[:120]
-    db.set_setting("clinic", clinic)
-    return jsonify(clinic=clinic)
+    body = json_body()
+    for key in ("clinic", "contact"):
+        if key in body:
+            db.set_setting(key, str(body[key] or "").strip()[:120])
+    return settings_get()
 
 
 # ---------- client portal (the logged-in client's own data only) ----------
@@ -181,7 +223,15 @@ def my_overview():
         plans=[p for p in db.list_plans(cid) if p["shared"]],
         unread=db.unread_counts("admin").get(cid, 0),
         clinic=db.get_setting("clinic", ""),
+        appointment=clinic.next_appointment(cid),
     )
+
+
+@app.post("/api/my/assistant")
+def my_assistant():
+    b = json_body()
+    return jsonify(assistant.client_answer(g.user["client_id"], b.get("text"), progress.parse_date(b.get("date")),
+                                           b.get("time"), b.get("plan_id"), b.get("day")))
 
 
 @app.get("/api/my/plans/<int:pid>")
@@ -191,6 +241,50 @@ def my_plan(pid):
         return err("Plan not found", 404)
     hidden = ("warnings", "client_snapshot")   # notes meant for the specialist only
     return jsonify({k: v for k, v in p.items() if k not in hidden})
+
+
+@app.errorhandler(progress.ProgressError)
+def progress_error(e):
+    return err(str(e))
+
+
+def json_body() -> dict:
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
+
+
+@app.get("/api/my/plans/<int:pid>/shopping")
+def my_shopping(pid):
+    p = db.get_plan(pid)
+    if not p or p["client_id"] != g.user["client_id"] or not p.get("shared"):
+        return err("Plan not found", 404)
+    return jsonify(progress.shopping_list(p))
+
+
+@app.get("/api/my/progress")
+def my_progress():
+    return jsonify(progress.overview(g.user["client_id"], progress.parse_date(request.args.get("date"))))
+
+
+@app.put("/api/my/log")
+def my_log():
+    body = json_body()
+    progress.update_log(g.user["client_id"], body)
+    return jsonify(progress.overview(g.user["client_id"], body["date"]))
+
+
+@app.post("/api/my/weights")
+def my_weight_add():
+    body = json_body()
+    today = progress.parse_date(body.get("today") or body.get("date"))
+    progress.add_weight(g.user["client_id"], body)
+    return jsonify(progress.overview(g.user["client_id"], today)), 201
+
+
+@app.delete("/api/my/weights/<day>")
+def my_weight_delete(day):
+    db.delete_weight(g.user["client_id"], progress.parse_date(day))
+    return "", 204
 
 
 @app.get("/api/my/messages")
@@ -280,12 +374,151 @@ def client_message_reply(cid):
     return jsonify(db.list_messages(cid)), 201
 
 
+@app.get("/api/clients/<int:cid>/progress")
+def client_progress(cid):
+    if not db.get_client(cid):
+        return err("Client not found", 404)
+    return jsonify(progress.overview(cid, progress.parse_date(request.args.get("date"))))
+
+
+@app.post("/api/clients/<int:cid>/weights")
+def client_weight_add(cid):
+    if not db.get_client(cid):
+        return err("Client not found", 404)
+    body = json_body()
+    today = progress.parse_date(body.get("today") or body.get("date"))
+    progress.add_weight(cid, body, by_client=False)
+    return jsonify(progress.overview(cid, today)), 201
+
+
+@app.get("/api/dashboard")
+def dashboard():
+    today = progress.parse_date(request.args.get("date"))
+    return jsonify({**progress.dashboard(today), "activity": clinic.activity(today),
+                    "appointments": db.list_appointments(today, today)})
+
+
+@app.get("/api/table")
+def clients_table():
+    return jsonify(clinic.table(progress.parse_date(request.args.get("date"))))
+
+
+@app.get("/api/inbox")
+def inbox():
+    return jsonify(clinic.inbox())
+
+
+@app.post("/api/broadcast")
+def broadcast():
+    b = json_body()
+    return jsonify(sent=clinic.broadcast(b.get("client_ids"), b.get("text")))
+
+
+@app.post("/api/assistant")
+def admin_assistant():
+    b = json_body()
+    return jsonify(assistant.admin_answer(b.get("text"), progress.parse_date(b.get("date")), b.get("client_id")))
+
+
+@app.get("/api/replies")
+def replies_get():
+    return jsonify(clinic.get_replies())
+
+
+@app.put("/api/replies")
+def replies_put():
+    return jsonify(clinic.set_replies(json_body().get("replies")))
+
+
+@app.get("/api/backup")
+def backup():
+    name = f"nutriai-backup-{datetime.now():%Y-%m-%d}.db"
+    return Response(clinic.backup(), mimetype="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# ---------- appointments and private notes ----------
+@app.get("/api/appointments")
+def appointments_list():
+    a = request.args
+    return jsonify(db.list_appointments(clinic.iso(a["from"]) if a.get("from") else None,
+                                        clinic.iso(a["to"]) if a.get("to") else None,
+                                        a.get("client_id", type=int)))
+
+
+@app.post("/api/appointments")
+def appointments_create():
+    body = json_body()
+    a = clinic.clean_appointment(body)
+    if not body.get("force") and (clash := clinic.clash(a)):
+        return jsonify(error=clash, clash=True), 409
+    return jsonify(db.save_appointment(a)), 201
+
+
+@app.put("/api/appointments/<int:aid>")
+def appointments_update(aid):
+    old = db.get_appointment(aid)
+    if not old:
+        return err("Appointment not found", 404)
+    body = json_body()
+    a = clinic.clean_appointment({**old, **body})
+    moved = any(a[k] != old[k] for k in ("date", "time", "minutes", "status"))
+    if moved and not body.get("force") and (clash := clinic.clash(a, aid)):
+        return jsonify(error=clash, clash=True), 409
+    return jsonify(db.save_appointment(a, aid))
+
+
+@app.delete("/api/appointments/<int:aid>")
+def appointments_delete(aid):
+    db.delete_appointment(aid)
+    return "", 204
+
+
+@app.get("/api/clients/<int:cid>/notes")
+def notes_list(cid):
+    return jsonify(db.list_notes(cid))
+
+
+@app.post("/api/clients/<int:cid>/notes")
+def notes_add(cid):
+    if not db.get_client(cid):
+        return err("Client not found", 404)
+    db.add_note(cid, clinic.clean_text(json_body().get("text"), 4000, "Write your note first."))
+    return jsonify(db.list_notes(cid)), 201
+
+
+@app.delete("/api/clients/<int:cid>/notes/<int:nid>")
+def notes_delete(cid, nid):
+    db.delete_note(cid, nid)
+    return "", 204
+
+
+@app.get("/api/plans/<int:pid>/alternatives")
+def plan_alternatives(pid):
+    """Meals that could replace one meal of a plan, with the same allergy and diet rules as a new plan."""
+    p = db.get_plan(pid)
+    if not p:
+        return err("Plan not found", 404)
+    day, meal = request.args.get("day", -1, type=int), request.args.get("meal", -1, type=int)
+    if not (0 <= day < len(p["days"]) and 0 <= meal < len(p["days"][day]["meals"])):
+        return err("Meal not found", 404)
+    kcal = request.args.get("kcal", type=float)
+    if kcal is not None and not 20 <= kcal <= 5000:
+        kcal = None
+    try:
+        return jsonify(planner.alternatives(db.get_client(p["client_id"]), p, day, meal, kcal))
+    except RuntimeError as e:
+        return err(str(e), 422)
+
+
 @app.post("/api/plans/<int:pid>/share")
 def plan_share(pid):
     p = db.get_plan(pid)
     if not p:
         return err("Plan not found", 404)
     p["shared"] = bool((request.get_json(silent=True) or {}).get("shared"))
+    if p["shared"] and not p.get("shared_at"):
+        p["shared_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")   # the client's Day 1
     return jsonify(db.save_plan(p["client_id"], p, pid))
 
 
@@ -389,7 +622,8 @@ def plans_update(pid):
     body = request.get_json(silent=True) or {}
     if "days" not in body:
         return err("Plan must include days")
-    plan = {**existing, **body}
+    # only the parts edited on this screen: an old tab must not undo sharing or the booklet settings
+    plan = {**existing, **{k: body[k] for k in ("days", "notes") if k in body}}
     planner.recompute(plan)  # never trust totals sent by the browser
     return jsonify(db.save_plan(existing["client_id"], plan, pid))
 

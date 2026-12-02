@@ -3,81 +3,69 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#2f7d4f" />
+<meta name="theme-color" content="#eef5ea" />
 <title>NutriAI – Meal library</title>
+<link rel="icon" href="/assets/icon.svg" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<script src="/assets/ui.js"></script>
 <style>
-  :root { --bg:#f5f6f3; --card:#fff; --ink:#1d2420; --muted:#6b756f; --accent:#2f7d4f; --accent2:#e8efe9;
-          --line:#e2e6e1; --warn:#9a5b00; --warnbg:#fff5e5; --bad:#b3261e; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
-  header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
-  header h1 { font-size:18px; margin:0; color:var(--accent); }
-  header a { color:var(--accent); font-weight:600; text-decoration:none; }
-  .layout { display:grid; grid-template-columns:300px 1fr; min-height:calc(100vh - 54px); }
-  aside { background:var(--card); border-right:1px solid var(--line); padding:14px; }
-  aside ul { list-style:none; padding:0; margin:10px 0 0; }
-  aside li { padding:8px 10px; border-radius:8px; cursor:pointer; }
-  aside li:hover { background:var(--accent2); }
-  aside li.on { background:var(--accent); color:#fff; }
-  aside li small { display:block; opacity:.7; }
-  main { padding:20px; max-width:1200px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .card h2 { font-size:15px; margin:0 0 12px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
-  label.inline { flex-direction:row; align-items:center; gap:6px; font-size:14px; color:var(--ink); }
-  input, select { font:inherit; color:var(--ink); padding:7px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; }
-  input[type=checkbox] { width:auto; }
-  button { font:inherit; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:var(--accent2); color:var(--accent); font-weight:600; }
-  button.primary { background:var(--accent); color:#fff; }
-  button.danger { background:#fbeaea; color:var(--bad); }
-  .x { background:none; color:var(--muted); padding:2px 6px; }
-  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
-  .muted { color:var(--muted); }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:4px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:12px; }
-  td input { padding:5px 6px; }
-  td.n input { width:70px; }
-  .match { font-size:11px; color:var(--muted); margin-top:2px; }
-  .match.bad { color:var(--bad); }
-  .tot { background:var(--bg); border-radius:8px; padding:10px; margin-top:10px; }
-  .empty { text-align:center; padding:60px 20px; color:var(--muted); }
-  .pill { display:inline-block; font-size:11px; padding:1px 7px; border-radius:99px; background:var(--accent2); color:var(--accent); margin-right:3px; }
-  li.on .pill { background:rgba(255,255,255,.25); color:#fff; }
-  .scroll { overflow-x:auto; }
-  .scroll table { min-width:820px; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 20px; padding-top:max(10px, env(safe-area-inset-top));
+           background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { flex:1; min-width:0; font-size:20px; margin:0; }
+  body { font-size:15px; }
+  .layout { display:grid; grid-template-columns:310px minmax(0,1fr); min-height:calc(100vh - 63px); }
   .layout > * { min-width:0; }   /* wide tables scroll inside their box instead of widening the page */
+  aside { background:var(--card); border-inline-end:1px solid var(--line); padding:16px; }
+  aside ul { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:2px; }
+  .pick { display:block; width:100%; text-align:start; background:none; color:var(--ink); padding:10px 12px; border-radius:14px; font-weight:600; }
+  .pick:hover { background:var(--sunken); }
+  .pick.on { background:var(--accent2); }
+  .pick small { display:block; font-weight:400; color:var(--muted); margin-top:2px; }
+  .pick .tag { margin-inline-end:4px; }
+  main { padding:20px; max-width:1240px; width:100%; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }
+  label.inline { flex-direction:row; align-items:center; gap:8px; font-size:15px; color:var(--ink); min-height:40px; }
+  input:not([type=checkbox]), select { width:100%; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:start; padding:5px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:13px; }
+  td.n input { width:84px; }
+  .match { font-size:12px; color:var(--muted); margin-top:3px; }
+  .match.bad { color:var(--bad); }
+  .tot { background:var(--accent2); color:var(--accent-ink); border-radius:14px; padding:12px 14px; margin-top:12px; }
+  .scroll { overflow-x:auto; }
+  .scroll table { min-width:880px; }
   .back { display:none; }
-  @media (max-width:1000px){ .layout{grid-template-columns:240px 1fr;} main{padding:14px;} }
+  @media (max-width:1000px) { .layout { grid-template-columns:250px minmax(0,1fr); } main { padding:16px; } }
   /* phones: show the meal list OR one meal, with a back button */
-  @media (max-width:700px){
-    body { font-size:15px; }
-    input, select { font-size:16px; padding:10px; }
-    button { padding:10px 14px; }
-    header { flex-wrap:wrap; padding:10px 12px; }
-    .layout{grid-template-columns:1fr; min-height:0;}
-    aside{border-right:0;}
+  @media (max-width:700px) {
+    input, select { font-size:16px; }
+    header { padding-inline:12px; }
+    .layout { grid-template-columns:minmax(0,1fr); min-height:0; }
+    aside { border:0; background:none; padding:12px; }
     body.has-meal aside { display:none; }
     body:not(.has-meal) main { display:none; }
-    .back { display:inline-block; margin-bottom:10px; }
+    .back { display:inline-flex; margin-bottom:10px; }
     main { padding:12px; }
-    .grid{grid-template-columns:1fr;}
+    .grid { grid-template-columns:minmax(0,1fr); }
+    .card { padding:15px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>NutriAI</h1><span class="muted">Meal library</span>
-  <a href="/">← Back to clients</a>
+  <a class="btn" href="/" data-icon="back">Clients</a>
+  <h1>Meal library</h1>
+  <button class="icon" data-theme-toggle></button>
 </header>
 
 <div class="layout">
   <aside>
-    <button class="primary" style="width:100%" onclick="newMeal()">+ New meal</button>
+    <button class="primary" style="width:100%" onclick="newMeal()" data-icon="plus">New meal</button>
     <div class="row" style="margin-top:10px;gap:6px">
-      <input id="search" placeholder="Search meals…" oninput="renderList()" style="flex:1" />
-      <select id="slotFilter" onchange="renderList()" style="width:auto">
+      <input id="search" type="search" placeholder="Search meals…" aria-label="Search meals" oninput="renderList()" style="flex:1;min-width:0" />
+      <select id="slotFilter" onchange="renderList()" style="width:auto" aria-label="Meal type">
         <option value="">All</option><option value="breakfast">Breakfast</option><option value="snack">Snack</option>
         <option value="lunch">Lunch</option><option value="dinner">Dinner</option>
       </select>
@@ -85,7 +73,7 @@
     <p class="muted" id="count" style="margin:8px 2px 0"></p>
     <ul id="list"></ul>
   </aside>
-  <main id="main">
+  <main id="main" class="rise">
     <div class="card">
       <h2>How the meal library works</h2>
       <p>When you click <b>Generate plan</b> for a client, the app builds the plan from these meals. For each day it picks
@@ -107,22 +95,14 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const { esc, api, toast, ask, food } = UI;
 const SLOTS = ["breakfast","snack","lunch","dinner"];
 const TAGS = [["vegetarian","Vegetarian"],["vegan","Vegan"],["high_sodium","Salty (skipped for high blood pressure)"],
               ["high_sugar","Sugary (skipped for diabetes)"]];
-let meals = [], meal = null, known = {};
+let meals = [], meal = null, known = {}, dirty = false;
+document.addEventListener("input", e => { if (e.target.closest("#main")) dirty = true; });
+const leaveOk = async () => !dirty || !!await ask({ title:"Leave without saving?", text:"Your changes to this meal haven't been saved.", ok:"Leave", danger:true });
 const usdaCache = {};
-
-async function api(path, opts = {}) {
-  const r = await fetch(path, { headers:{ "Content-Type":"application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
-  if (r.status === 401) { location.href = "/login"; throw new Error("Please log in."); }
-  if (r.status === 204) return null;
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
-  return data;
-}
 
 async function load() {
   meals = await api("/api/meals");
@@ -139,28 +119,30 @@ function renderList() {
     (m.name.toLowerCase().includes(q) || (m.name_ar || "").includes(q)));
   $("#count").textContent = `${shown.length} of ${meals.length} meals`;
   $("#list").innerHTML = shown.map(m => `
-    <li class="${meal && meal.id === m.id ? "on" : ""}" onclick="openMeal(${m.id})">${esc(m.name)}
+    <li><button class="pick flat ${meal && meal.id === m.id ? "on" : ""}" onclick="openMeal(${m.id})">${esc(m.name)}
       <small dir="auto">${esc(m.name_ar || "")}</small>
-      <small>${m.slots.map(s => `<span class="pill">${s}</span>`).join("")}</small></li>`).join("")
+      <small>${m.slots.map(s => `<span class="tag green">${s}</span>`).join("")}</small></button></li>`).join("")
     || `<li class="muted">No meals</li>`;
 }
 
 function blankItem() { return { food:"", food_ar:"", search_term:"", grams:"", unit:"", unit_ar:"", unit_g:"" }; }
 
-function newMeal() { meal = { name:"", name_ar:"", slots:[], tags:[], items:[blankItem(), blankItem(), blankItem()] }; render(); renderList(); }
+async function newMeal() { if (!await leaveOk()) return; dirty = false; meal = { name:"", name_ar:"", slots:[], tags:[], items:[blankItem(), blankItem(), blankItem()] }; render(); renderList(); }
 
-function openMeal(id) {
+async function openMeal(id) {
+  if (!await leaveOk()) return;
+  dirty = false;
   const m = meals.find(m => m.id === id);
   meal = JSON.parse(JSON.stringify(m)); render(); renderList();
 }
 
 function duplicate() {
-  readHeader();
+  readHeader(); dirty = true;
   meal ={ ...JSON.parse(JSON.stringify(meal)), id: undefined, name: meal.name + " (copy)" };
   render(); renderList();
 }
 
-function backToList() { meal = null; document.body.classList.remove("has-meal"); renderList(); }
+async function backToList() { if (!await leaveOk()) return; dirty = false; meal = null; document.body.classList.remove("has-meal"); renderList(); }
 
 function render() {
   document.body.classList.add("has-meal");
@@ -206,7 +188,7 @@ function renderItems() {
     <td><input value="${esc(it.unit || "")}" onchange="meal.items[${i}].unit=this.value" style="width:110px" /></td>
     <td><input dir="rtl" value="${esc(it.unit_ar || "")}" onchange="meal.items[${i}].unit_ar=this.value" style="width:110px" /></td>
     <td class="n"><input type="number" min="0" step="0.1" value="${it.unit_g ?? ""}" onchange="meal.items[${i}].unit_g=this.value" /></td>
-    <td><button class="x" title="Remove" onclick="meal.items.splice(${i},1); renderItems()">✕</button></td></tr>`).join("");
+    <td><button class="x" title="Remove" aria-label="Remove food" onclick="meal.items.splice(${i},1); dirty = true; renderItems()">✕</button></td></tr>`).join("");
   meal.items.forEach((it, i) => checkTerm(i));
 }
 
@@ -271,25 +253,20 @@ async function saveMeal() {
   try {
     meal = meal.id ? await api(`/api/meals/${meal.id}`, { method:"PUT", body })
                    : await api("/api/meals", { method:"POST", body });
-    await load(); render(); toast("Meal saved");
-  } catch (e) { alert(e.message); }
+    dirty = false; await load(); render(); toast("Meal saved");
+  } catch (e) { toast(e.message, true); }
 }
 
 async function removeMeal() {
-  if (!confirm(`Delete "${meal.name}" from the library? Existing plans keep it.`)) return;
-  await api(`/api/meals/${meal.id}`, { method:"DELETE" });
+  if (!await ask({ title:`Delete "${meal.name}"?`, text:"Plans you already made keep it.", ok:"Delete meal", danger:true })) return;
+  try { await api(`/api/meals/${meal.id}`, { method:"DELETE" }); } catch (e) { return toast(e.message, true); }
+  dirty = false;
   meal = null; document.body.classList.remove("has-meal"); await load();
-  $("#main").innerHTML = `<div class="empty">Meal deleted.</div>`;
+  $("#main").innerHTML = `<div class="empty">${food("olive")}<p>Meal deleted.</p></div>`;
 }
 
-function toast(msg) {
-  const t = document.createElement("div");
-  t.textContent = msg;
-  t.style.cssText = "position:fixed;bottom:20px;right:20px;background:#1d2420;color:#fff;padding:10px 16px;border-radius:8px;z-index:9";
-  document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
-}
-
-load();
+addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+load().catch(e => toast(e.message, true));
 </script>
 </body>
 </html>

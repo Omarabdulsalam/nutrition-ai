@@ -1,0 +1,10 @@
+{
+  "name": "NutriAI",
+  "short_name": "NutriAI",
+  "description": "Your personal nutrition plan",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef5ea",
+  "theme_color": "#1f7f4c",
+  "icons": [{ "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

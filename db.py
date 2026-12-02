@@ -59,7 +59,48 @@ def init():
         );
         CREATE INDEX IF NOT EXISTS messages_client ON messages(client_id);
         CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        -- what a client ticked off on one day (meals is a JSON list of meal positions in the plan day)
+        CREATE TABLE IF NOT EXISTS daily_logs (
+            client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            date TEXT NOT NULL,
+            plan_id INTEGER,
+            day INTEGER,
+            meals TEXT NOT NULL DEFAULT '[]',
+            total INTEGER NOT NULL DEFAULT 0,
+            kcal REAL NOT NULL DEFAULT 0,
+            water INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (client_id, date)
+        );
+        -- date and time are the clinic's own clock
+        CREATE TABLE IF NOT EXISTS appointments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            date TEXT NOT NULL,
+            time TEXT NOT NULL,
+            minutes INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'planned'
+        );
+        CREATE INDEX IF NOT EXISTS appointments_date ON appointments(date);
+        -- the specialist's private notes: never sent to the client
+        CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            text TEXT NOT NULL,
+            created TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS weights (
+            client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            date TEXT NOT NULL,
+            kg REAL NOT NULL,
+            by_client INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (client_id, date)
+        );
         """)
+        # databases made before nutritionists could add weigh-ins
+        if "by_client" not in {r["name"] for r in c.execute("PRAGMA table_info(weights)")}:
+            c.execute("ALTER TABLE weights ADD COLUMN by_client INTEGER NOT NULL DEFAULT 1")
         empty = c.execute("SELECT COUNT(*) FROM meals").fetchone()[0] == 0
     if empty:
         import meals_seed
@@ -258,3 +299,132 @@ def unread_counts(sender):
         rows = c.execute("SELECT client_id, COUNT(*) n FROM messages WHERE sender = ? AND read = 0 "
                          "GROUP BY client_id", (sender,)).fetchall()
     return {r["client_id"]: r["n"] for r in rows}
+
+
+# ---------- daily tracking ----------
+def _log(row):
+    return {**{k: row[k] for k in ("date", "plan_id", "day", "total", "kcal", "water")},
+            "meals": json.loads(row["meals"])}
+
+
+def list_logs(client_id):
+    with conn() as c:
+        rows = c.execute("SELECT * FROM daily_logs WHERE client_id = ? ORDER BY date", (client_id,)).fetchall()
+    return [_log(r) for r in rows]
+
+
+def get_log(client_id, date):
+    with conn() as c:
+        r = c.execute("SELECT * FROM daily_logs WHERE client_id = ? AND date = ?", (client_id, date)).fetchone()
+    return _log(r) if r else None
+
+
+def save_log(client_id, log):
+    with conn() as c:
+        c.execute("INSERT OR REPLACE INTO daily_logs (client_id, date, plan_id, day, meals, total, kcal, water) "
+                  "VALUES (?,?,?,?,?,?,?,?)",
+                  (client_id, log["date"], log["plan_id"], log["day"], json.dumps(log["meals"]),
+                   log["total"], log["kcal"], log["water"]))
+
+
+def last_active():
+    """{client_id: last date on which the client (not the nutritionist) ticked a meal, logged water or a weight}"""
+    with conn() as c:
+        rows = c.execute("""SELECT client_id, MAX(date) d FROM (
+                SELECT client_id, date FROM daily_logs WHERE meals != '[]' OR water > 0
+                UNION ALL SELECT client_id, date FROM weights WHERE by_client = 1) GROUP BY client_id""").fetchall()
+    return {r["client_id"]: r["d"] for r in rows}
+
+
+def list_weights(client_id):
+    with conn() as c:
+        rows = c.execute("SELECT date, kg FROM weights WHERE client_id = ? ORDER BY date", (client_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def save_weight(client_id, date, kg, by_client=True):
+    """A correction by the nutritionist doesn't erase that the client logged something that day."""
+    with conn() as c:
+        c.execute("INSERT INTO weights (client_id, date, kg, by_client) VALUES (?,?,?,?) ON CONFLICT (client_id, date) "
+                  "DO UPDATE SET kg = excluded.kg, by_client = MAX(by_client, excluded.by_client)",
+                  (client_id, date, kg, int(by_client)))
+
+
+def delete_weight(client_id, date):
+    with conn() as c:
+        c.execute("DELETE FROM weights WHERE client_id = ? AND date = ?", (client_id, date))
+
+
+def logs_between(first, last):
+    """Every client's daily logs between two dates (both included)."""
+    with conn() as c:
+        rows = c.execute("SELECT * FROM daily_logs WHERE date BETWEEN ? AND ? ORDER BY date", (first, last)).fetchall()
+    return [{"client_id": r["client_id"], **_log(r)} for r in rows]
+
+
+def account_client_ids():
+    with conn() as c:
+        return {r["client_id"] for r in c.execute("SELECT client_id FROM accounts").fetchall()}
+
+
+def last_messages():
+    """The newest message of every conversation, newest first."""
+    with conn() as c:
+        rows = c.execute("SELECT * FROM messages WHERE id IN (SELECT MAX(id) FROM messages GROUP BY client_id) "
+                         "ORDER BY id DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
+# ---------- appointments ----------
+APPOINTMENT = "SELECT a.*, c.name AS client_name FROM appointments a JOIN clients c ON c.id = a.client_id "
+
+
+def list_appointments(first=None, last=None, client_id=None):
+    where, args = ["1 = 1"], []
+    for clause, value in (("a.date >= ?", first), ("a.date <= ?", last), ("a.client_id = ?", client_id)):
+        if value is not None:
+            where.append(clause)
+            args.append(value)
+    with conn() as c:
+        rows = c.execute(APPOINTMENT + "WHERE " + " AND ".join(where) + " ORDER BY a.date, a.time, a.id", args).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_appointment(aid):
+    with conn() as c:
+        r = c.execute(APPOINTMENT + "WHERE a.id = ?", (aid,)).fetchone()
+    return dict(r) if r else None
+
+
+def save_appointment(a, aid=None):
+    values = (a["client_id"], a["date"], a["time"], a["minutes"], a["kind"], a["note"], a["status"])
+    with conn() as c:
+        if aid:
+            c.execute("UPDATE appointments SET client_id=?, date=?, time=?, minutes=?, kind=?, note=?, status=? "
+                      "WHERE id=?", (*values, aid))
+        else:
+            aid = c.execute("INSERT INTO appointments (client_id, date, time, minutes, kind, note, status) "
+                            "VALUES (?,?,?,?,?,?,?)", values).lastrowid
+    return get_appointment(aid)
+
+
+def delete_appointment(aid):
+    with conn() as c:
+        c.execute("DELETE FROM appointments WHERE id = ?", (aid,))
+
+
+# ---------- private notes ----------
+def list_notes(client_id):
+    with conn() as c:
+        rows = c.execute("SELECT * FROM notes WHERE client_id = ? ORDER BY id DESC", (client_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_note(client_id, text):
+    with conn() as c:
+        c.execute("INSERT INTO notes (client_id, text, created) VALUES (?,?,?)", (client_id, text, _now()))
+
+
+def delete_note(client_id, nid):
+    with conn() as c:
+        c.execute("DELETE FROM notes WHERE id = ? AND client_id = ?", (nid, client_id))

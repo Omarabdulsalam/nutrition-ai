@@ -3,90 +3,111 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#2f7d4f" />
+<meta name="theme-color" content="#eef5ea" />
 <title>NutriAI – Log in</title>
+<link rel="icon" href="/assets/icon.svg" />
+<link rel="manifest" href="/assets/manifest.webmanifest" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<script src="/assets/ui.js"></script>
 <style>
-  :root { --bg:#f5f6f3; --card:#fff; --ink:#1d2420; --muted:#6b756f; --accent:#2f7d4f; --accent2:#e8efe9;
-          --line:#e2e6e1; --bad:#b3261e; }
-  * { box-sizing:border-box; }
-  html, body { margin:0; min-height:100%; }
-  body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink);
-         font-size:16px; display:flex; align-items:center; justify-content:center; min-height:100vh;
-         padding:24px 16px; }
-  .box { width:100%; max-width:420px; }
-  .brand { text-align:center; margin-bottom:20px; }
-  .brand .logo { width:56px; height:56px; border-radius:16px; background:var(--accent); color:#fff; display:inline-flex;
-                 align-items:center; justify-content:center; font-size:28px; font-weight:700; }
-  .brand h1 { font-size:24px; margin:10px 0 2px; }
-  .brand p { margin:0; color:var(--muted); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
-  .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:10px; padding:4px; margin-bottom:18px; }
-  .tabs button { border:0; background:none; padding:10px; border-radius:8px; font:inherit; font-weight:600; color:var(--muted); cursor:pointer; }
-  .tabs button.on { background:var(--card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  body { font-size:16px; min-height:100vh; min-height:100dvh; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+  .market { position:relative; overflow:hidden; background:var(--hero); color:var(--hero-ink); display:flex; flex-direction:column;
+            justify-content:flex-end; padding:clamp(24px, 5vw, 64px); isolation:isolate; }
+  .market h1 { font-size:clamp(34px, 5vw, 64px); margin:0 0 10px; letter-spacing:-.02em; overflow-wrap:anywhere; }
+  .market p { margin:0; font-size:18px; color:var(--hero-soft); max-width:34ch; }
+  /* outer element follows the mouse, inner drawing floats */
+  .f { position:absolute; z-index:-1; width:var(--w); left:var(--x); top:var(--y); transition:transform .6s var(--out);
+       transform:translate(calc(var(--mx, 0) * var(--d) * 1px), calc(var(--my, 0) * var(--d) * 1px)); }
+  .f svg { display:block; width:100%; animation:float var(--t) ease-in-out infinite, drop .9s var(--spring) both; animation-delay:0s, var(--in); }
+  @keyframes float { 50% { translate:0 -14px; rotate:9deg; } }
+  @keyframes drop { from { opacity:0; transform:translateY(-70px) rotate(-50deg) scale(.4); } }
+  .side { display:grid; place-items:center; padding:24px 16px; position:relative; }
+  .side .icon { position:absolute; top:max(16px, env(safe-area-inset-top)); right:16px; }
+  .box { width:100%; max-width:400px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--accent2); border-radius:16px; padding:5px; margin-bottom:22px; position:relative; }
+  .tabs::before { content:""; position:absolute; inset:5px auto 5px 5px; width:calc(50% - 5px); background:var(--card); border-radius:12px;
+                  box-shadow:var(--shadow); transition:transform .45s var(--spring); }
+  .tabs.signup::before { transform:translateX(100%); }
+  .tabs button { background:none; position:relative; }
+  form { animation:rise .45s var(--out) both; }
   label { display:block; font-size:14px; color:var(--muted); margin-bottom:14px; }
-  input { display:block; width:100%; margin-top:6px; font:inherit; font-size:16px; color:var(--ink); padding:12px; border:1px solid var(--line);
-          border-radius:10px; background:#fff; }
-  input:focus { outline:2px solid var(--accent); outline-offset:-1px; border-color:transparent; }
+  label input { display:block; width:100%; margin-top:6px; font-size:16px; padding:13px; }
   .pw { position:relative; display:block; }
-  .pw input { padding-right:64px; }
-  .pw button { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin-top:3px; border:0; background:none;
-               color:var(--accent); font:inherit; font-size:14px; font-weight:600; padding:8px; cursor:pointer; }
-  .go { width:100%; border:0; border-radius:10px; padding:14px; font:inherit; font-weight:700; background:var(--accent); color:#fff;
-        cursor:pointer; margin-top:4px; }
-  .go:disabled { opacity:.6; cursor:wait; }
-  .error { background:#fbeaea; color:var(--bad); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:14px; }
-  .hint { color:var(--muted); font-size:13px; text-align:center; margin-top:16px; }
-  .muted { color:var(--muted); font-size:12px; }
-  [hidden] { display:none !important; }
+  .pw input { padding-inline-end:72px; }
+  .pw button { position:absolute; right:4px; top:5px; background:none; padding:8px 12px; font-size:14px; }
+  .go { width:100%; min-height:50px; margin-top:4px; }
+  .shake { animation:shake .4s; }
+  @keyframes shake { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
+  .hint { color:var(--muted); font-size:14px; text-align:center; }
+  @media (max-width:800px) {
+    body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; }
+    .market { min-height:250px; padding:24px 20px; border-radius:0 0 32px 32px; }
+    .market p { font-size:16px; }
+    .side { place-items:start center; padding-top:28px; }
+    .side .icon { position:fixed; z-index:2; }
+    .f { width:calc(var(--w) * .58); }
+    .f.leaf { display:none; }   /* it would cover the clinic name */
+  }
 </style>
 </head>
 <body>
-<div class="box">
-  <div class="brand">
-    <div class="logo">N</div>
-    <h1 id="clinic">NutriAI</h1>
-    <p>Your personal nutrition plan</p>
-  </div>
-  <div class="card">
-    <div class="tabs">
-      <button id="tLogin" class="on" type="button" onclick="show('login')">Log in</button>
-      <button id="tSignup" type="button" onclick="show('signup')">Create account</button>
+<div class="market" id="market">
+  <h1 id="clinic">NutriAI</h1>
+  <p>Good food, planned around you.</p>
+</div>
+<main class="side">
+  <button class="icon" data-theme-toggle></button>
+  <div class="box">
+    <div class="tabs" id="tabs">
+      <button id="tLogin" class="flat" type="button" onclick="show('login')" aria-pressed="true">Log in</button>
+      <button id="tSignup" class="flat" type="button" onclick="show('signup')" aria-pressed="false">Create account</button>
     </div>
-    <div id="error" class="error" hidden></div>
+    <div id="error" class="error" role="alert" hidden></div>
 
-    <form id="login" autocomplete="on">
+    <form id="login">
       <label>Email or phone
         <input name="login" autocomplete="username" required autocapitalize="off" spellcheck="false" /></label>
       <label>Password
         <span class="pw"><input name="password" type="password" autocomplete="current-password" required />
-        <button type="button" onclick="togglePw(this)">Show</button></span></label>
-      <button class="go" type="submit">Log in</button>
+        <button type="button" class="flat" onclick="togglePw(this)">Show</button></span></label>
+      <button class="go primary" type="submit">Log in</button>
       <p class="hint">Forgot your password? Ask your nutritionist to reset it.</p>
     </form>
 
-    <form id="signup" hidden autocomplete="on">
+    <form id="signup" hidden>
       <label>Full name <input name="name" autocomplete="name" required /></label>
       <label>Phone number <input name="phone" type="tel" autocomplete="tel" placeholder="+961 3 123 456" required /></label>
       <label>Email <input name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required /></label>
-      <label>Password <span class="muted">(at least 8 characters)</span>
+      <label>Password (at least 8 characters)
         <span class="pw"><input name="password" type="password" autocomplete="new-password" minlength="8" required />
-        <button type="button" onclick="togglePw(this)">Show</button></span></label>
-      <button class="go" type="submit">Create account</button>
+        <button type="button" class="flat" onclick="togglePw(this)">Show</button></span></label>
+      <button class="go primary" type="submit">Create account</button>
       <p class="hint">Your nutritionist will see your account and prepare your plan.</p>
     </form>
   </div>
-</div>
+</main>
 
 <script>
 const $ = s => document.querySelector(s);
 
+// floating produce: name, width, left, top, how far it follows the mouse, float time
+[["pom", 190, "56%", "10%", 26, 7], ["lemon", 150, "8%", "9%", -18, 6], ["eggplant", 160, "34%", "29%", 14, 8],
+ ["tomato", 120, "76%", "47%", -24, 5.5], ["leaf", 130, "4%", "45%", 20, 6.5], ["olive", 92, "35%", "3%", -12, 7.5]]
+  .forEach(([name, w, x, y, d, t], i) => $("#market").insertAdjacentHTML("afterbegin",
+    `<span class="f ${name}" style="--w:${w}px;--x:${x};--y:${y};--d:${d};--t:${t}s;--in:${i * 90}ms">${UI.food(name)}</span>`));
+if (matchMedia("(pointer:fine)").matches && !UI.calm()) addEventListener("pointermove", e => {
+  $("#market").style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3));
+  $("#market").style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3));
+});
+
 function show(which) {
   $("#login").hidden = which !== "login";
   $("#signup").hidden = which !== "signup";
-  $("#tLogin").classList.toggle("on", which === "login");
-  $("#tSignup").classList.toggle("on", which === "signup");
+  $("#tabs").classList.toggle("signup", which === "signup");
+  $("#tLogin").setAttribute("aria-pressed", which === "login");
+  $("#tSignup").setAttribute("aria-pressed", which === "signup");
   $("#error").hidden = true;
-  $(`#${which} input`).focus();
+  $(`#${which} input`).focus({ preventScroll: true });
 }
 
 function togglePw(btn) {
@@ -95,6 +116,7 @@ function togglePw(btn) {
   btn.textContent = inp.type === "password" ? "Show" : "Hide";
 }
 
+// not UI.api(): here a 401 means a wrong password, not "go to the login page"
 async function submit(form, url) {
   const btn = form.querySelector(".go"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Please wait…"; $("#error").hidden = true;
@@ -105,8 +127,10 @@ async function submit(form, url) {
     if (!r.ok) throw new Error(data.error || "Something went wrong. Try again.");
     location.href = data.role === "admin" ? "/" : "/me";
   } catch (e) {
-    $("#error").textContent = e.message; $("#error").hidden = false;
+    $("#error").textContent = e instanceof TypeError ? "No connection. Check your internet and try again." : e.message;
+    $("#error").hidden = false;
     btn.disabled = false; btn.textContent = label;
+    $(".box").classList.remove("shake"); void $(".box").offsetWidth; $(".box").classList.add("shake");
   }
 }
 

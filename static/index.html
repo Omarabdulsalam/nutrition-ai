@@ -3,192 +3,427 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#2f7d4f" />
+<meta name="theme-color" content="#eef5ea" />
 <title>NutriAI – Diet Planner</title>
+<link rel="icon" href="/assets/icon.svg" />
+<link rel="manifest" href="/assets/manifest.webmanifest" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<script src="/assets/ui.js"></script>
+<script src="/assets/chat.js"></script>
 <style>
-  :root { --bg:#f5f6f3; --card:#fff; --ink:#1d2420; --muted:#6b756f; --accent:#2f7d4f; --accent2:#e8efe9;
-          --line:#e2e6e1; --warn:#9a5b00; --warnbg:#fff5e5; --bad:#b3261e; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
-  header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
-  header h1 { font-size:18px; margin:0; color:var(--accent); }
+  body { font-size:15px; }
+  header { display:flex; align-items:center; gap:8px; padding:10px 20px; padding-top:max(10px, env(safe-area-inset-top)); background:var(--card); border-bottom:1px solid var(--line); }
+  header .brand { background:none; padding:0 6px 0 0; font-family:var(--display); font-size:19px; color:var(--ink); }
   header .sp { flex:1; }
-  header input { width:220px; }
-  .layout { display:grid; grid-template-columns:260px 1fr; min-height:calc(100vh - 54px); }
-  aside { background:var(--card); border-right:1px solid var(--line); padding:14px; }
-  aside ul { list-style:none; padding:0; margin:10px 0 0; }
-  aside li { padding:9px 10px; border-radius:8px; cursor:pointer; }
-  aside li:hover { background:var(--accent2); }
-  aside li.on { background:var(--accent); color:#fff; }
-  aside li small { display:block; opacity:.7; }
-  main { padding:20px; max-width:1100px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .card h2 { font-size:15px; margin:0 0 12px; }
-  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-  .grid .wide { grid-column:span 2; }
-  .grid .full { grid-column:1/-1; }
-  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
-  input, select, textarea { font:inherit; color:var(--ink); padding:7px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  textarea { resize:vertical; min-height:38px; }
-  button { font:inherit; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:var(--accent2); color:var(--accent); font-weight:600; }
-  button.primary { background:var(--accent); color:#fff; }
-  button.danger { background:#fbeaea; color:var(--bad); }
-  button:disabled { opacity:.6; cursor:wait; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:12px; }
-  .stat { background:var(--bg); border-radius:10px; padding:10px; text-align:center; }
-  .stat b { display:block; font-size:20px; }
-  .stat span { color:var(--muted); font-size:12px; }
-  .warn { background:var(--warnbg); color:var(--warn); border-radius:8px; padding:8px 10px; margin:6px 0; font-size:13px; }
-  .muted { color:var(--muted); }
-  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
-  .tabs button.on { background:var(--accent); color:#fff; }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:6px; border-bottom:1px solid var(--line); vertical-align:middle; }
-  th { color:var(--muted); font-weight:500; font-size:12px; }
-  td input.g { width:72px; }
-  .meal-h { display:flex; justify-content:space-between; align-items:baseline; margin:16px 0 4px; }
-  .meal-h b { font-size:15px; }
-  .matched { font-size:11px; color:var(--muted); }
-  .flag { font-size:11px; color:var(--bad); font-weight:600; }
-  .x { background:none; color:var(--muted); padding:2px 6px; }
-  .bar { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
-  .bar div { background:var(--bg); border-radius:8px; padding:8px; font-size:12px; }
-  .ok { color:var(--accent); } .off { color:var(--bad); }
-  .empty { text-align:center; padding:60px 20px; color:var(--muted); }
-  #print { display:none; }
+  #nav { display:flex; gap:2px; }
+  #nav > * { background:none; color:var(--muted); padding-inline:13px; }
+  #nav .on { background:var(--accent2); color:var(--accent-ink); }
+  .layout { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:calc(100vh - 63px); }
+  .layout > *, .grid > *, .bar > * { min-width:0; }
+  aside { padding:16px; border-inline-end:1px solid var(--line); background:var(--card); }
+  aside > button, aside > input { width:100%; }
+  aside > input { margin-top:10px; }
+  aside ul { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:2px; }
+  .person { width:100%; justify-content:flex-start; gap:10px; background:none; color:var(--ink); padding:8px; border-radius:14px; text-align:start; font-weight:600; }
+  .person:hover { background:var(--sunken); }
+  .person.on { background:var(--accent2); }
+  .person .who { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .person small { display:block; color:var(--muted); font-weight:400; }
+  .avatar { width:38px; height:38px; border-radius:50%; flex:none; display:grid; place-items:center; font-weight:700; font-size:14px;
+            background:var(--accent2); color:var(--accent-ink); }
+  .avatar.c1 { background:var(--pom2); color:var(--pom); } .avatar.c2 { background:var(--lemon2); color:var(--lemon-ink); }
+  .avatar.c3 { background:var(--water2); color:var(--ink); }
+  .avatar.big { width:56px; height:56px; font-size:20px; }
+  main { padding:20px 20px 100px; max-width:1180px; width:100%; }
 
-  header a.lnk { color:var(--accent); font-weight:600; text-decoration:none; white-space:nowrap; }
-  .badge { display:inline-block; min-width:18px; padding:0 6px; border-radius:99px; background:var(--bad); color:#fff;
-           font-size:11px; font-weight:700; text-align:center; line-height:18px; }
-  .tag { display:inline-block; padding:0 7px; border-radius:99px; background:#e6f0ff; color:#1f4fa3; font-size:11px; font-weight:600; line-height:18px; }
-  .shared { display:inline-block; padding:0 7px; border-radius:99px; background:var(--accent2); color:var(--accent); font-size:11px; font-weight:600; line-height:18px; }
-  aside li { display:flex; gap:6px; align-items:flex-start; justify-content:space-between; }
-  aside li.on .tag, aside li.on .shared { background:rgba(255,255,255,.25); color:#fff; }
-  /* grid children may shrink below their content, so wide tables scroll inside their box instead of widening the page */
-  .layout > *, .grid > *, .bar > *, .stats > * { min-width:0; }
-  .grid input, .grid select, .grid textarea { width:100%; min-width:0; }
-  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
-  .scroll table { min-width:560px; }
-  .chat { display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto; padding:4px; background:var(--bg); border-radius:10px; }
-  .msg { max-width:85%; padding:8px 11px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word; }
-  .msg.client { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
-  .msg.admin { align-self:flex-end; background:var(--accent); color:#fff; }
-  .msg small { display:block; font-size:11px; opacity:.7; margin-top:3px; }
-  .send { display:flex; gap:8px; margin-top:10px; align-items:flex-end; }
-  .send textarea { flex:1; min-height:44px; }
+  .hero { position:relative; overflow:hidden; background:var(--hero); color:var(--hero-ink); border-radius:28px; padding:30px; margin-bottom:16px; isolation:isolate; box-shadow:var(--lift); }
+  .hero h1 { margin:0 0 6px; font-size:clamp(26px, 3.4vw, 38px); }
+  .hero p { margin:0; color:var(--hero-soft); max-width:46ch; }
+  .hero .drift { position:absolute; z-index:-1; animation:bob 7s ease-in-out infinite; }
+  .hero .d1 { width:104px; right:24px; top:8px; } .hero .d2 { width:70px; right:142px; bottom:-18px; animation-delay:-3s; }
+  .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  .tiles .stat { background:var(--card); border:1px solid var(--line); padding:18px 10px; border-radius:20px; box-shadow:var(--shadow); }
+  .tiles .stat b { font-size:32px; }
+  .todo { display:grid; gap:4px; }
+
+  .client-h { display:flex; align-items:center; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+  .client-h h1 { margin:0; font-size:26px; overflow-wrap:anywhere; }
+  .client-h > div:first-of-type { flex:1; min-width:0; }
+  .ctabs { display:flex; gap:4px; overflow-x:auto; margin-bottom:14px; padding:3px; scrollbar-width:none; }
+  .ctabs button { background:none; color:var(--muted); flex:none; }
+  .ctabs button.on { background:var(--accent); color:var(--on-accent); }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .grid .wide { grid-column:span 2; } .grid .full { grid-column:1/-1; }
+  .grid label { display:flex; flex-direction:column; justify-content:flex-end; gap:5px; font-size:13px; color:var(--muted); }
+  .grid input, .grid select, .grid textarea { width:100%; min-width:0; font-size:15px; }
+  textarea { resize:vertical; min-height:44px; }
+  .stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  .stats.four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .pair > * { min-width:0; }
+  .days { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+  .days button.on { background:var(--accent); color:var(--on-accent); }
+  .scroll { overflow-x:auto; max-width:100%; }
+  .scroll table { width:100%; min-width:580px; border-collapse:collapse; }
+  .scroll th, .scroll td { text-align:start; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .scroll th { color:var(--muted); font-weight:500; font-size:13px; }
+  td input.g { width:84px; }
+  .meal-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:20px 0 4px; }
+  .meal-h b { font-size:16px; }
+  .matched { font-size:12px; color:var(--muted); }
+  .flag { font-size:12px; color:var(--bad); font-weight:600; }
+  .bar { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
+  .bar div { background:var(--sunken); border-radius:12px; padding:10px; font-size:13px; }
+  .ok { color:var(--accent-ink); } .off { color:var(--bad); }
   .back { display:none; }
+  .title { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .title h1 { margin:0; font-size:28px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .chips button { border-radius:99px; background:var(--card); color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .chips button[aria-pressed=true] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .people { min-width:900px !important; font-variant-numeric:tabular-nums; }
+  .people th button { background:none; color:var(--muted); padding:4px 0; min-height:0; font-weight:600; font-size:13px; }
+  .people th[aria-sort] button { color:var(--accent-ink); }
+  .people td:first-child button { background:none; color:var(--ink); padding:4px; text-align:start; justify-content:flex-start; }
+  .people td:first-child button:hover { color:var(--accent-ink); }
+  .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+  .cal .dayc { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 8px; min-height:230px; display:flex; flex-direction:column; gap:6px; }
+  .cal .dayc.now { border:2px solid var(--accent); }
+  .cal .dayc.over { opacity:.82; }
+  .cal h2 { display:flex; justify-content:space-between; align-items:center; margin:0 2px; font-size:15px; }
+  .cal h2 button { width:32px; height:32px; min-height:32px; }
+  .ev { display:block; width:100%; text-align:start; background:var(--accent2); color:var(--ink); padding:8px 10px; border-radius:12px; font-size:14px; font-weight:500; overflow-wrap:anywhere; }
+  .ev b { display:block; } .ev span { font-size:13px; }
+  .ev.online { background:var(--water2); } .ev.phone { background:var(--lemon2); }
+  .ev.done b::before { content:"✓ "; } .ev.missed b::before { content:"! "; }
+  .ev.cancelled, .ev.missed { background:var(--sunken); } .ev.cancelled b { text-decoration:line-through; }
+  .agenda { display:grid; gap:8px; }
+  .note { border-inline-start:4px solid var(--lemon); background:var(--sunken); border-radius:0 12px 12px 0; padding:10px 14px; margin-top:10px; }
+  .note p { margin:0 0 4px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .stack { display:grid; gap:12px; }
+  .stack label, .addw label { font-size:13px; color:var(--muted); display:grid; gap:5px; min-width:0; }
+  .addw { display:flex; gap:8px; flex-wrap:wrap; align-items:end; margin-bottom:14px; }
+  .addw label { flex:1; min-width:120px; }
+  .saved { display:flex; gap:6px; overflow-x:auto; padding-top:10px; }
+  .saved button { flex:none; border-radius:99px; font-size:14px; font-weight:500; }
+  .options { display:grid; gap:8px; max-height:55vh; overflow-y:auto; margin:0 0 14px; }
+  .options button { display:block; width:100%; text-align:start; background:var(--sunken); color:var(--ink); }
+  .options span { display:block; font-weight:400; font-size:14px; color:var(--muted); }
 
-  /* tablets */
-  @media (max-width:1000px) {
+  @media (max-width:1050px) {
     .grid { grid-template-columns:repeat(2,1fr); }
-    .stats { grid-template-columns:repeat(3,1fr); }
-    .layout { grid-template-columns:220px 1fr; }
-    main { padding:14px; }
+    .stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .tiles, .stats.four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .pair { grid-template-columns:minmax(0,1fr); gap:0; }
+    .layout { grid-template-columns:230px minmax(0,1fr); }
+    main { padding:16px 16px 100px; }
+    #nav > * { padding-inline:10px; }
+    .cal { grid-template-columns:minmax(0,1fr); }
+    .cal .dayc { min-height:0; }
   }
-  /* phones: show the client list OR one client, with a back button */
+  /* phones: the home page and client list, OR one client with a back button */
   @media (max-width:700px) {
-    body { font-size:15px; }
-    input, select, textarea { font-size:16px; padding:10px; }   /* 16px stops iPhone zooming into fields */
-    button { padding:10px 14px; }
-    header { flex-wrap:wrap; padding:10px 12px; gap:8px 12px; }
-    header .sub { display:none; }
-    header .sp { display:none; }
-    header #clinic { order:9; width:100%; }
-    .layout { grid-template-columns:1fr; min-height:0; }
-    aside { border-right:0; }
-    body.has-client aside { display:none; }
-    body:not(.has-client) main { display:none; }
-    .back { display:inline-block; margin-bottom:10px; }
-    main { padding:12px; }
-    .grid { grid-template-columns:1fr 1fr; }
-    .grid .wide, .grid .full { grid-column:1/-1; }
-    .stats { grid-template-columns:repeat(2,1fr); }
-    .bar { grid-template-columns:repeat(2,1fr); }
-    .card { padding:14px; }
+    input, select, textarea, .grid input, .grid select, .grid textarea { font-size:16px; }   /* 16px stops iPhone zooming into fields */
+    header { padding:10px 12px; gap:6px; }
+    #nav { position:fixed; inset:auto 0 0 0; z-index:10; background:var(--card); border-top:1px solid var(--line);
+           padding:6px 6px max(6px, env(safe-area-inset-bottom)); gap:2px; }
+    #nav > * { flex:1; min-width:0; flex-direction:column; gap:2px; font-size:12px; padding:7px 2px; }
+    body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+    .layout { grid-template-columns:minmax(0,1fr); min-height:0; }
+    aside { border:0; background:none; order:2; padding:0 12px 84px; }
+    body:not([data-view="home"]) aside { display:none; }
+    main { padding:12px 12px 84px; }
+    body[data-view="home"] main { padding-bottom:12px; }
+    .back { display:inline-flex; margin-bottom:10px; }
+    .hero { padding:24px 20px; } .hero .d1 { width:76px; opacity:.45; } .hero .d2 { display:none; }
+    .grid .wide { grid-column:1/-1; }
+    .stats, .bar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .card { padding:15px; }
     .meal-h { flex-direction:column; gap:2px; }
-  }
-
-  @media print {
-    body { background:#fff; font-size:12px; }
-    header, .layout { display:none !important; }
-    #print { display:block; padding:0 8px; }
-    #print h1 { font-size:20px; margin:0; color:var(--accent); }
-    #print h2 { font-size:15px; margin:18px 0 6px; border-bottom:2px solid var(--accent); padding-bottom:4px; page-break-after:avoid; }
-    #print h3 { font-size:13px; margin:10px 0 2px; }
-    #print .day { page-break-inside:avoid; }
-    #print table td, #print table th { padding:3px 4px; }
+    .client-h .row { width:100%; }
+    .agenda button, .cal .ev { font-size:15px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>NutriAI</h1><span class="muted sub">Diet planner</span>
-  <a class="lnk" href="/library">Meal library</a>
-  <a class="lnk" href="/quick">Meal check</a>
+  <button class="brand flat" onclick="go('home')" title="Home"><img class="brandmark" src="/assets/icon.svg" alt="" /> NutriAI</button>
+  <nav id="nav" aria-label="Main">
+    <button class="flat" data-view="home" data-icon="home" onclick="go('home')"><span>Home</span></button>
+    <button class="flat" data-view="clients" data-icon="users" onclick="go('clients')"><span>Clients</span></button>
+    <button class="flat" data-view="calendar" data-icon="calendar" onclick="go('calendar')"><span>Calendar</span></button>
+    <a class="btn flat" href="/library" data-icon="book"><span>Meals</span></a>
+    <button class="flat" data-view="settings" data-icon="gear" onclick="go('settings')"><span>Settings</span></button>
+  </nav>
   <span class="sp"></span>
-  <input id="clinic" placeholder="Clinic name (shown to clients & on printouts)" title="Clinic name" />
-  <button onclick="logout()">Log out</button>
+  <button class="icon" data-theme-toggle></button>
+  <button class="icon" onclick="UI.logout()" data-icon="out" aria-label="Log out" title="Log out"></button>
 </header>
 
 <div class="layout">
   <aside>
-    <button class="primary" style="width:100%" onclick="newClient()">+ New client</button>
-    <input id="search" placeholder="Search clients…" style="width:100%;margin-top:10px" oninput="renderClients()" />
+    <button class="primary" onclick="newClient()" data-icon="plus">New client</button>
+    <input id="search" type="search" placeholder="Search name or phone…" aria-label="Search clients" oninput="renderClients()" />
     <ul id="clients"></ul>
   </aside>
-  <main id="main"><div class="empty">Select a client or create a new one.</div></main>
+  <main id="main"></main>
 </div>
 
-<div id="print"></div>
-
 <script>
+const { icon, food, esc, api, toast, ask, countUp, qty } = UI;
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const oops = e => toast(e.message, true);
 const KEYS = ["calories","protein_g","carbs_g","fat_g","fiber_g","sugar_g","sodium_mg"];
-let clients = [], client = null, assessment = null, plans = [], plan = null, dayIdx = 0, dirty = false;
-let account = null, messages = [];
+const TARGETS = ["calories","protein_g","carbs_g","fat_g"];
+let clients = [], client = null, assessment = null, plans = [], plan = null, dayIdx = 0;
+let account = null, messages = null, prog = null, ctab = "progress", overrides = {}, genDays = 7;
+let dirty = false;          // unsaved plan edits
+let profileDirty = false;   // unsaved profile edits
+let shownKey = null, opening = 0;
 
-// clinic name: saved on the server so clients see it too
-let clinicTimer;
-api("/api/settings").then(s => { $("#clinic").value = s.clinic || ""; }).catch(() => {});
-$("#clinic").oninput = e => {
-  clearTimeout(clinicTimer);
-  clinicTimer = setTimeout(() => api("/api/settings", { method:"PUT", body:{ clinic:e.target.value } }).catch(() => {}), 600);
-};
+let view = "home", notes = [], visits = [], replies = [], rows = [], pick = "all", sort = ["name", 1], weekStart = null;
 
-async function api(path, opts = {}) {
-  const r = await fetch(path, { headers:{ "Content-Type":"application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
-  if (r.status === 401) { location.href = "/login"; throw new Error("Please log in."); }
-  if (r.status === 204) return null;
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
-  return data;
-}
+// ---------------- client list ----------------
+const initials = n => (n || "?").trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join("").toUpperCase();
+const avatar = (c, big = "") => `<span class="avatar ${big} c${(c.id || 0) % 4}" aria-hidden="true">${esc(initials(c.name))}</span>`;
+const GOALS = { lose:"Lose weight", maintain:"Maintain weight", gain:"Gain weight" };
+const entry = () => clients.find(c => c.id === client?.id);
 
-// ---------------- clients ----------------
 async function loadClients() { clients = await api("/api/clients"); renderClients(); }
 
-async function logout() { await api("/api/auth/logout", { method:"POST", body:{} }).catch(() => {}); location.href = "/login"; }
-
 function renderClients() {
-  const q = $("#search").value.toLowerCase();
+  const q = $("#search").value.trim().toLowerCase();
   const total = clients.reduce((n, c) => n + (c.unread || 0), 0);
   document.title = (total ? `(${total}) ` : "") + "NutriAI – Diet Planner";
-  $("#clients").innerHTML = clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)).map(c => `
-    <li class="${client && client.id === c.id ? "on" : ""}" onclick="openClient(${c.id})">
-      <span>${esc(c.name)}<small>${c.new_signup ? "New sign-up · fill in profile" : `${esc(c.goal || "")} · ${c.weight_kg || "?"} kg`}</small></span>
-      <span>${c.unread ? `<span class="badge" title="Unanswered questions">${c.unread}</span>` : ""}
-        ${c.new_signup ? `<span class="tag">New</span>` : ""}</span></li>`).join("")
-    || `<li class="muted">No clients yet</li>`;
+  helper.setUnread(total);
+  const shown = clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone || "").includes(q));
+  $("#clients").innerHTML = shown.map(c => `<li><button class="person flat ${client && client.id === c.id ? "on" : ""}" onclick="openClient(${c.id})">
+      ${avatar(c)}<span class="who" dir="auto">${esc(c.name)}<small>${c.new_signup ? "Profile to fill in" : `${GOALS[c.goal] || "No goal yet"}${c.weight_kg ? ` · ${esc(c.weight_kg)} kg` : ""}`}</small></span>
+      ${c.unread ? `<span class="badge" aria-label="${c.unread} unread">${c.unread}</span>` : c.new_signup ? `<span class="tag">New</span>` : ""}</button></li>`).join("")
+    || `<li class="muted" style="padding:10px">${clients.length ? "No client matches your search." : "No clients yet."}</li>`;
 }
 
-function backToList() {
-  if (dirty && !confirm("Discard unsaved plan edits?")) return;
-  dirty = false; client = null; plan = null; document.body.classList.remove("has-client"); renderClients();
+async function leaveOk() {
+  const draft = !!($("#note")?.value.trim() || $("#reply")?.value.trim());
+  if (!dirty && !profileDirty && !draft) return true;
+  return !!await ask({ title:"Leave without saving?", text:dirty || profileDirty ? `Your ${dirty ? "plan" : "profile"} changes haven't been saved.` : "You have a note or reply you haven't saved or sent.", ok:"Leave", danger:true });
 }
 
+// ---------------- moving around ----------------
+function setView(v) {
+  view = v;
+  document.body.dataset.view = v;
+  document.querySelectorAll("#nav [data-view]").forEach(b => {
+    const on = b.dataset.view === v || (v === "client" && b.dataset.view === "clients");
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+async function go(v) {
+  if (!await leaveOk()) return;
+  opening++; client = null; plan = null; dirty = profileDirty = false; shownKey = null;
+  setView(v); renderClients(); window.scrollTo(0, 0);
+  ({ home: showHome, clients: showTable, calendar: showCalendar, settings: showSettings })[v]();
+}
+function put(html, animate = true) {
+  const main = $("#main");
+  delete main.dataset.home;
+  main.className = animate ? "rise" : ""; main.innerHTML = html;
+}
+// Load data for a view; ignored if the person has moved on meanwhile.
+async function fetchFor(v, path) {
+  const turn = opening;
+  try {
+    const got = await api(path);
+    return view === v && turn === opening ? got : null;
+  } catch (e) { if (view === v && turn === opening) put(`<div class="error">${esc(e.message)}</div>`); return null; }
+}
+
+// ---------------- home ----------------
+const KIND = { question:["pom","Question"], new:["","New"], plan:["green","Plan"], idle:["","Check in"] };
+async function showHome(animate = true) {
+  let d;
+  try { d = await api(`/api/dashboard?date=${UI.today()}`); }
+  catch (e) { if (animate && view === "home") $("#main").innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
+  if (view !== "home") return;
+  const h = new Date().getHours(), main = $("#main");
+  const same = main.dataset.home === JSON.stringify(d);
+  if (!animate && same) return;
+  main.dataset.home = JSON.stringify(d);
+  main.className = animate ? "rise" : "";
+  main.innerHTML = `
+    <div class="hero">${food("pom", "drift d1")}${food("leaf", "drift d2")}
+      <h1>${h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 18 ? "Good afternoon" : "Good evening"}</h1>
+      <p>${d.attention.length ? `${d.attention.length} client${d.attention.length > 1 ? "s" : ""} could use your attention.`
+        : d.clients ? "Every client is looked after. Nothing is waiting for you." : "Add your first client, or send people your link so they can sign up."}</p></div>
+    <div class="tiles">
+      <div class="stat"><b data-to="${d.clients}">0</b><span>clients</span></div>
+      <div class="stat"><b data-to="${d.active_week}">0</b><span>tracking this week</span></div>
+      <div class="stat"><b data-to="${d.unread}">0</b><span>unread questions</span></div>
+      <div class="stat"><b data-to="${d.without_plan}">0</b><span>without a shared plan</span></div></div>
+    <div class="pair"><div class="card"><div class="row between"><h2>Today's appointments</h2><button onclick="editVisit()">${icon("plus")} Book</button></div>
+      ${d.appointments.length ? `<div class="agenda">${d.appointments.map(visitButton).join("")}</div>` : `<p class="muted">Nothing booked today.</p>`}</div>
+    <div class="card"><h2>Clients who ticked a meal, last 14 days</h2><div id="activity"></div>
+      <details class="table"><summary>Show as a table</summary><table><thead><tr><th>Date</th><th>Clients</th></tr></thead><tbody>${[...d.activity].reverse().map(x =>
+        `<tr><td>${esc(UI.day(x.date))}</td><td>${x.clients}</td></tr>`).join("")}</tbody></table></details></div></div>
+    <div class="card"><h2>Needs your attention</h2>
+      ${d.attention.length ? `<div class="todo">${d.attention.slice(0, 8).map(a => `<button class="person flat" onclick="openClient(${a.id}, '${a.kind}')">
+          ${avatar(a)}<span class="who" dir="auto">${esc(a.name)}<small>${esc(a.reason)}</small></span><span class="tag ${KIND[a.kind][0]}">${KIND[a.kind][1]}</span></button>`).join("")}</div>
+          ${d.attention.length > 8 ? `<p class="muted">And ${d.attention.length - 8} more.</p>` : ""}`
+        : `<div class="empty">${food(d.clients ? "lemon" : "olive")}<p>${d.clients ? "All caught up." : "Your clients will appear here."}</p></div>`}</div>`;
+  main.querySelectorAll("[data-to]").forEach(b => countUp(b, +b.dataset.to));
+  UI.columns($("#activity"), d.activity.map(x => ({ date:x.date, value:x.clients, label:`${x.clients} client${x.clients === 1 ? "" : "s"}` })));
+  todayVisits = d.appointments;
+}
+
+// ---------------- all clients ----------------
+const FILTERS = { all:["All", () => true], unread:["Unread questions", r => r.unread], new:["New sign-ups", r => r.new],
+  noplan:["No shared plan", r => !r.shared], quiet:["Quiet for 3+ days", r => r.shared && r.login && (r.quiet_days == null || r.quiet_days >= 3)],
+  nologin:["No login", r => !r.login] };
+const COLS = [["name","Client"],["goal","Goal"],["quiet_days","Last active"],["tracked","Days tracked (of 14)"],["streak","Days in a row"],
+              ["weight","Weight (kg)"],["change","Change in 30 days"],["appointment","Next visit"]];
+const visible = () => {
+  const [key, dir] = sort, empty = v => v == null || v === "";
+  return rows.filter(FILTERS[pick][1]).sort((a, b) => empty(a[key]) - empty(b[key]) ||
+    (empty(a[key]) ? 0 : typeof a[key] === "string" ? a[key].localeCompare(b[key]) * dir : (a[key] - b[key]) * dir));
+};
+const ago = r => r.quiet_days == null ? "Never" : r.quiet_days <= 0 ? "Today" : r.quiet_days === 1 ? "Yesterday" : `${r.quiet_days} days ago`;
+const visitText = v => v ? `${UI.day(v.slice(0, 10))}, ${v.slice(11)}` : "–";
+
+async function showTable() {
+  const got = await fetchFor("clients", `/api/table?date=${UI.today()}`);
+  if (got) { rows = got; paintTable(true); }
+}
+function paintTable(animate = false) {
+  const list = visible(), reach = list.filter(r => r.login).length;
+  put(`<div class="title"><h1>Clients</h1><div class="row"><button class="primary" onclick="newClient()">${icon("plus")} New client</button>
+      <button onclick="groupMessage()" ${reach ? "" : "disabled"}>${icon("send")} Message ${reach === 1 ? "this client" : `these ${reach}`}</button>
+      <button onclick="exportCsv()" ${list.length ? "" : "disabled"}>${icon("save")} Export</button></div></div>
+    <div class="chips" role="group" aria-label="Filter">${Object.entries(FILTERS).map(([k, [label, test]]) =>
+      `<button aria-pressed="${k === pick}" onclick="pick='${k}';paintTable()">${label} (${rows.filter(test).length})</button>`).join("")}</div>
+    <div class="card">${list.length ? `<div class="scroll"><table class="people"><thead><tr>${COLS.map(([k, l]) =>
+      `<th ${sort[0] === k ? `aria-sort="${sort[1] > 0 ? "ascending" : "descending"}"` : ""}><button class="flat" onclick="sortBy('${k}')">${l}${sort[0] === k ? (sort[1] > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+      <tbody>${list.map(r => `<tr><td><button class="flat" dir="auto" onclick="openClient(${r.id})">${esc(r.name)}</button>
+          ${r.unread ? `<span class="badge">${r.unread}</span>` : ""}${r.new ? ` <span class="tag">New</span>` : ""}${r.shared ? "" : ` <span class="tag green">No plan</span>`}</td>
+        <td>${GOALS[r.goal] || "–"}</td><td>${ago(r)}</td><td>${r.tracked}</td><td>${r.streak}</td><td>${r.weight ?? "–"}</td>
+        <td>${r.change == null ? "–" : `${r.change > 0 ? "+" : ""}${r.change}`}</td><td>${visitText(r.appointment)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty">${food("lemon")}<p>No clients here.</p></div>`}</div>`, animate);
+}
+function sortBy(key) { sort = [key, sort[0] === key ? -sort[1] : 1]; paintTable(); }
+
+async function groupMessage() {
+  const to = visible().filter(r => r.login), skipped = visible().length - to.length;
+  const got = await ask({ title:`Message ${to.length} client${to.length === 1 ? "" : "s"}`, ok:"Send message",
+    text:`Each client gets it in their own private chat and can't see who else got it. To: ${to.slice(0, 6).map(r => r.name).join(", ")}${to.length > 6 ? ` and ${to.length - 6} more` : ""}.`
+      + (skipped ? ` ${skipped} without a login will be skipped.` : ""),
+    fields:[{ name:"text", label:"Your message", type:"textarea", attrs:'maxlength="2000" rows="5" dir="auto"' }] });
+  if (!got) return;
+  try { const r = await api("/api/broadcast", { method:"POST", body:{ client_ids:to.map(r => r.id), text:got.text } }); toast(`Sent to ${r.sent} client${r.sent === 1 ? "" : "s"}`); }
+  catch (e) { oops(e); }
+}
+
+function exportCsv() {
+  // names come from sign-ups: a leading = + - @ must not run as a formula in Excel
+  const cell = v => { const t = String(v ?? ""); return `"${(typeof v === "string" && /^[=+\-@\t\r]/.test(t) && !/^\+\d+$/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; };
+  const cols = [["Name","name"],["Phone","phone"],["Email","email"],["Goal","goal"],["Last active","last_active"],["Days tracked (of 14)","tracked"],
+                ["Days in a row","streak"],["Weight (kg)","weight"],["Change in 30 days (kg)","change"],["Next visit","appointment"]];
+  const text = [cols.map(c => cell(c[0])).join(","), ...visible().map(r => cols.map(c => cell(r[c[1]])).join(","))].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type:"text/csv" }));     // the mark makes Excel read Arabic correctly
+  a.download = `clients-${UI.today()}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ---------------- calendar ----------------
+let todayVisits = [], weekVisits = [];
+const KINDS = { clinic:"At the clinic", online:"Online", phone:"By phone" };
+const STATUS = { planned:"Planned", done:"Done", missed:"Missed", cancelled:"Cancelled" };
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() + n); return UI.today(d); };
+const monday = iso => addDays(iso, -((new Date(iso + "T12:00").getDay() + 6) % 7));
+const visitButton = (v, withDay) => `<button class="ev flat ${v.kind} ${v.status}" onclick="editVisit(${v.id})"><b dir="auto">${
+  withDay === true ? `${esc(UI.day(v.date, { weekday:"short", day:"numeric", month:"short" }))}, ` : ""}${esc(v.time)} ${withDay === true ? "" : esc(v.client_name)}</b>
+  <span>${KINDS[v.kind]}, ${v.minutes} min${v.status === "planned" ? "" : ` · ${STATUS[v.status]}`}</span></button>`;
+
+async function showCalendar(animate = true) {
+  weekStart ??= monday(UI.today());
+  const asked = weekStart;
+  const got = await fetchFor("calendar", `/api/appointments?from=${asked}&to=${addDays(asked, 6)}`);
+  if (!got || asked !== weekStart) return;
+  weekVisits = got;
+  const days = Array.from({ length:7 }, (_, i) => addDays(asked, i)), now = UI.today();
+  put(`<div class="title"><h1>Calendar</h1><div class="row"><button class="icon" onclick="moveWeek(-7)" aria-label="Previous week">${icon("back")}</button>
+      <button onclick="moveWeek(0)">This week</button><button class="icon" style="rotate:180deg" onclick="moveWeek(7)" aria-label="Next week">${icon("back")}</button>
+      <button class="primary" onclick="editVisit()">${icon("plus")} Book</button></div></div>
+    <p class="muted" style="margin-top:-6px">${esc(UI.day(days[0], { day:"numeric", month:"long" }))} to ${esc(UI.day(days[6], { day:"numeric", month:"long", year:"numeric" }))}.
+      Clients see their next visit in their app and in a newly saved booklet.</p>
+    <div class="cal">${days.map(d => `<section class="dayc ${d === now ? "now" : d < now ? "over" : ""}"><h2>${esc(UI.day(d, { weekday:"short", day:"numeric" }))}
+      <button class="icon" onclick="editVisit(null, { date:'${d}' })" aria-label="Book on ${esc(UI.day(d))}">${icon("plus")}</button></h2>
+      ${got.filter(v => v.date === d).map(visitButton).join("")}</section>`).join("")}</div>`, animate);
+}
+function moveWeek(n) { weekStart = n ? addDays(weekStart, n) : monday(UI.today()); showCalendar(false); }
+
+async function editVisit(id = null, preset = {}) {
+  if (!clients.length) return toast("Add a client first.", true);
+  const old = id ? [...weekVisits, ...visits, ...todayVisits].find(v => v.id === id) : null;
+  const v = { client_id:client?.id || "", date:UI.today(), time:"10:00", minutes:30, kind:"clinic", note:"", status:"planned", ...old, ...preset };
+  const lengths = [...new Set([15, 20, 30, 45, 60, 90, 120, v.minutes])].sort((a, b) => a - b);
+  let got = await ask({ title:old ? "Edit appointment" : "Book an appointment", ok:old ? "Save" : "Book", remove:old ? "Delete" : "", fields:[
+    { name:"client_id", label:"Client", type:"select", value:v.client_id, options:[["", "Choose a client"], ...clients.map(c => [c.id, c.name])] },
+    { name:"date", label:"Date", type:"date", value:v.date }, { name:"time", label:"Time", type:"time", value:v.time },
+    { name:"minutes", label:"Length", type:"select", value:v.minutes, options:lengths.map(m => [m, `${m} minutes`]) },
+    { name:"kind", label:"Where", type:"select", value:v.kind, options:Object.entries(KINDS) },
+    ...(old ? [{ name:"status", label:"Status", type:"select", value:v.status, options:Object.entries(STATUS) }] : []),
+    { name:"note", label:"Note for the client (they can see this), such as an address or video link", value:v.note, optional:true, attrs:'maxlength="300" dir="auto"' }] });
+  if (!got) return;
+  try {
+    if (got.remove) {
+      if (!await ask({ title:"Delete this appointment?", text:"To keep a record of it, set its status to Cancelled instead.", ok:"Delete", danger:true })) return;
+      await api(`/api/appointments/${id}`, { method:"DELETE" });
+      toast("Appointment deleted");
+    } else {
+      const body = { ...got, client_id:+got.client_id, minutes:+got.minutes, time:got.time.slice(0, 5) };
+      const save = extra => api(old ? `/api/appointments/${id}` : "/api/appointments", { method:old ? "PUT" : "POST", body:{ ...body, ...extra } });
+      try { await save({}); }
+      catch (e) {
+        if (!e.data?.clash) throw e;
+        if (!await ask({ title:"Two appointments at once", text:e.message, ok:"Book anyway" })) return;
+        await save({ force:true });
+      }
+      toast(old ? "Appointment saved" : "Appointment booked");
+    }
+    if (view === "calendar") showCalendar(false);
+    else if (view === "home") showHome(false);
+    else if (client?.id) { const cid = client.id, list = await api(`/api/appointments?client_id=${cid}`); if (client?.id === cid) { visits = list; renderVisits(); } }
+  } catch (e) { oops(e); }
+}
+
+// ---------------- settings ----------------
+async function showSettings() {
+  const got = await fetchFor("settings", "/api/settings"); if (!got) return;
+  const saved = await fetchFor("settings", "/api/replies"); if (!saved) return;
+  replies = saved;
+  put(`<div class="title"><h1>Settings</h1></div>
+    <div class="pair"><div class="card"><h2>Your clinic</h2><div class="stack">
+        <label>Clinic name (login page, client app and booklets)<input id="s_clinic" maxlength="120" dir="auto" value="${esc(got.clinic)}" /></label>
+        <label>Contact for questions (last page of booklets)<input id="s_contact" maxlength="120" dir="auto" value="${esc(got.contact)}" placeholder="+961 …" /></label>
+        <div><button class="primary" onclick="saveClinic()">Save clinic</button></div></div></div>
+      <div class="card"><h2>Backup</h2><p>Download a copy of all your data: clients, plans, messages, notes, appointments and meals.
+        Do it every week, and keep the file private because it contains health information.</p>
+        <a class="btn primary" href="/api/backup" download>${icon("save")} Download backup</a></div></div>
+    <div class="card"><h2>Saved replies</h2><p class="muted" style="margin-top:-6px">One per line, up to 20. They appear as buttons when you answer a client. You can edit them before sending.</p>
+      <div class="stack"><textarea id="s_replies" rows="7" dir="auto" aria-label="Saved replies">${esc(replies.join("\n"))}</textarea>
+        <div><button class="primary" onclick="saveReplies()">Save replies</button></div></div></div>
+    <div class="card"><h2>Meal check</h2><p class="muted" style="margin-top:-6px">Look up the calories in any meal.</p><a class="btn" href="/quick">${icon("search")} Check a meal</a></div>`);
+}
+async function saveClinic() {
+  try { await api("/api/settings", { method:"PUT", body:{ clinic:$("#s_clinic").value, contact:$("#s_contact").value } }); toast("Clinic saved"); } catch (e) { oops(e); }
+}
+async function saveReplies() {
+  try { replies = await api("/api/replies", { method:"PUT", body:{ replies:$("#s_replies").value.split("\n") } }); $("#s_replies").value = replies.join("\n"); toast("Replies saved"); }
+  catch (e) { oops(e); }
+}
+
+// ---------------- one client ----------------
 const FIELDS = [
   ["name","Full name","text","wide"], ["phone","Phone","text"], ["email","Email","text"], ["sex","Sex","select:male,female"],
   ["age","Age","number"], ["height_cm","Height (cm)","number"], ["weight_kg","Weight (kg)","number"], ["body_fat_pct","Body fat % (optional)","number"],
@@ -196,27 +431,39 @@ const FIELDS = [
   ["rate_kg_week","Rate (kg/week)","number"], ["meals_per_day","Meals per day","select:3,4,5,6"],
   ["protein_g_per_kg","Protein g/kg (optional)","number"], ["fat_pct","Fat % of kcal (optional)","number"],
   ["plan_language","Plan language","select:English,Arabic,French"], ["budget","Budget","select:low,moderate,high"],
-  ["allergies","Allergies (comma separated)","text","wide"], ["dislikes","Dislikes","text","wide"],
+  ["allergies","Allergies (comma separated)","text","wide"], ["dislikes","Dislikes (comma separated)","text","wide"],
   ["cuisine","Cuisine preferences","text","wide"], ["pregnant_or_breastfeeding","Pregnant / breastfeeding","select:,yes"],
   ["medical_notes","Medical conditions & medications","textarea","full"],
   ["specialist_notes","Plan instructions (a reminder for you, not applied automatically; 'vegetarian' or 'vegan' here filters meals)","textarea","full"],
 ];
 
-function newClient() {
+async function newClient() {
+  if (!await leaveOk()) return;
+  opening++;
   client = { sex:"female", activity:"light", goal:"lose", meals_per_day:"4", plan_language:"English", budget:"moderate",
              cuisine:"Lebanese / Mediterranean" };
-  plans = []; plan = null; assessment = null; account = null; messages = [];
-  document.body.classList.add("has-client"); render(); renderClients(); window.scrollTo(0, 0);
+  plans = []; plan = null; assessment = null; account = null; messages = null; prog = null; visits = []; notes = []; overrides = {};
+  dirty = profileDirty = false; shownKey = null; ctab = "profile";
+  setView("client"); render(true); renderClients(); window.scrollTo(0, 0);
+  $("#f_name").focus();
 }
 
-async function openClient(id) {
-  if (dirty && !confirm("Discard unsaved plan edits?")) return;
-  [client, plans, account, messages] = await Promise.all([api(`/api/clients/${id}`), api(`/api/clients/${id}/plans`),
-    api(`/api/clients/${id}/account`), api(`/api/clients/${id}/messages`)]);
-  plan = null; dirty = false;
-  const c = clients.find(c => c.id === id); if (c) c.unread = 0;   // opening the chat marks questions read
-  document.body.classList.add("has-client");
-  render(); renderClients(); refreshCalc(); window.scrollTo(0, 0);
+const TABS = ["progress", "profile", "plans", "visits", "questions", "login"];
+async function openClient(id, why) {
+  if (client?.id === id && TABS.includes(why)) return showCtab(why);      // already open: keep unsaved edits
+  if (!await leaveOk()) return;
+  const turn = ++opening;
+  try {
+    const got = await Promise.all([api(`/api/clients/${id}`), api(`/api/clients/${id}/plans`),
+      api(`/api/clients/${id}/account`), api(`/api/clients/${id}/progress?date=${UI.today()}`),
+      api(`/api/appointments?client_id=${id}`), api(`/api/clients/${id}/notes`), api("/api/replies")]);
+    if (turn !== opening) return;             // another client was opened meanwhile
+    [client, plans, account, prog, visits, notes, replies] = got;
+  } catch (e) { return oops(e); }
+  plan = null; messages = null; assessment = null; overrides = {}; dirty = profileDirty = false; shownKey = null;
+  ctab = { question:"questions", new:"profile", plan:"plans", idle:"progress" }[why] || (TABS.includes(why) && why) || (client.new_signup ? "profile" : entry()?.unread ? "questions" : "progress");
+  setView("client");
+  render(true); renderClients(); refreshCalc(); window.scrollTo(0, 0);
 }
 
 function formData() {
@@ -227,39 +474,195 @@ function formData() {
 
 async function saveClient() {
   const d = formData();
+  if (!d.name) { showCtab("profile"); $("#f_name").focus(); return toast("Enter the client's name.", true); }
   try {
-    client = d.id ? await api(`/api/clients/${d.id}`, { method:"PUT", body:d }) : await api("/api/clients", { method:"POST", body:d });
+    const isNew = !d.id;
+    client = isNew ? await api("/api/clients", { method:"POST", body:d }) : await api(`/api/clients/${d.id}`, { method:"PUT", body:d });
+    profileDirty = false; shownKey = null;
+    if (isNew) prog = await api(`/api/clients/${client.id}/progress?date=${UI.today()}`);
     await loadClients(); render(); refreshCalc(); toast("Client saved");
-  } catch (e) { alert(e.message); }
+  } catch (e) { oops(e); }
 }
 
 async function deleteClient() {
-  if (!confirm(`Delete ${client.name} and all their plans?`)) return;
-  await api(`/api/clients/${client.id}`, { method:"DELETE" });
-  client = null; plan = null; document.body.classList.remove("has-client");
-  await loadClients(); $("#main").innerHTML = `<div class="empty">Client deleted.</div>`;
+  if (!await ask({ title:`Delete ${client.name}?`, text:"Their login, plans, questions and progress are deleted too. This can't be undone.", ok:"Delete client", danger:true })) return;
+  try {
+    await api(`/api/clients/${client.id}`, { method:"DELETE" });
+    dirty = profileDirty = false; await loadClients(); go('clients'); toast("Client deleted");
+  } catch (e) { oops(e); }
 }
+
+function field([k, label, type, cls]) {
+  const v = client[k] ?? "";
+  let input;
+  if (type.startsWith("select:")) {
+    input = `<select id="f_${k}">${type.slice(7).split(",").map(o =>
+      `<option value="${o}" ${String(v) === o ? "selected" : ""}>${o.replace("_", " ") || "no"}</option>`).join("")}</select>`;
+  } else if (type === "textarea") {
+    input = `<textarea id="f_${k}" dir="auto">${esc(v)}</textarea>`;
+  } else {
+    input = `<input id="f_${k}" type="${type}" ${type === "number" ? 'step="any"' : ""} value="${esc(v)}" dir="auto" />`;
+  }
+  return `<label class="${cls || ""}">${label}${input}</label>`;
+}
+
+function showCtab(t) {
+  ctab = t;
+  document.querySelectorAll(".ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== t);
+  if (t === "progress") drawCharts(true);
+  if (t === "questions") loadChat();
+}
+
+function render(animate = false) {
+  if (!client) return;
+  const key = String(client.id || "new");
+  const typed = {};
+  if (shownKey === key && $("#f_name")) {
+    client = formData();                                   // keep profile edits that aren't saved yet
+    for (const id of ["reply", "note"]) typed[id] = $("#" + id)?.value || "";      // and unsent text
+  }
+  shownKey = key;
+  const tabs = client.id ? [["progress","trend","Progress"],["profile","user","Profile"],["plans","plate","Plans"],["visits","calendar","Visits & notes"],["questions","chat","Questions"],["login","lock","Login"]]
+                         : [["profile","user","Profile"]];
+  const latest = prog?.weights.at(-1);
+  delete $("#main").dataset.home;
+  $("#main").className = animate ? "rise" : "";
+  $("#main").innerHTML = `
+    <button class="back" onclick="go('clients')">${icon("back")} All clients</button>
+    <div class="client-h">${avatar(client, "big")}
+      <div><h1 dir="auto">${client.id ? esc(client.name) : "New client"}</h1>
+        <span class="muted">${client.id ? [GOALS[client.goal], client.phone].filter(Boolean).map(esc).join(" · ") : "Fill in the profile, then save."}</span></div>
+      ${client.id ? `<div class="row">${contactLinks()}<button onclick="editVisit()">${icon("calendar")} Book</button></div>` : ""}</div>
+    <div class="ctabs">${tabs.map(([t, i, l]) => `<button class="flat" data-t="${t}" onclick="showCtab('${t}')">${icon(i)} ${l}${t === "questions" ? `<span id="qBadge"></span>` : ""}</button>`).join("")}</div>
+
+    ${client.id ? `<div data-panel="progress">
+      ${account ? "" : `<div class="warn">This client has no login yet, so there's nothing to track. Create one in the Login tab, or ask them to sign up.</div>`}
+      <div class="card"><h2>Tracking</h2><div class="stats four">
+        <div class="stat"><b>${prog.streak}</b><span>days in a row</span></div>
+        <div class="stat"><b>${prog.best_streak}</b><span>best run</span></div>
+        <div class="stat"><b>${prog.days.filter(d => d.done).length} of 14</b><span>days with meals ticked</span></div>
+        <div class="stat"><b>${prog.today?.water || 0} of ${prog.water_goal}</b><span>glasses of water today</span></div></div></div>
+      <div class="pair">
+        <div class="card"><div class="row between"><h2>Weight (kg)</h2>
+            ${latest && +latest.kg !== +client.weight_kg ? `<button onclick="useWeight(${latest.kg})">Use ${latest.kg} kg in profile</button>` : ""}</div>
+          <form class="addw" onsubmit="addWeight(event)"><label>Weigh-in (kg)<input name="kg" type="number" step="0.1" min="25" max="350" inputmode="decimal" required /></label>
+            <label>Date<input name="date" type="date" value="${UI.today()}" max="${UI.today()}" required /></label><button>Add</button></form>
+          <div id="weightChart"></div>
+          ${prog.weights.length ? `<details class="table"><summary>Show as a table</summary><table><thead><tr><th>Date</th><th>Weight</th></tr></thead><tbody>${[...prog.weights].reverse().map(w =>
+            `<tr><td>${esc(UI.day(w.date, { day:"numeric", month:"short", year:"numeric" }))}</td><td>${w.kg} kg</td></tr>`).join("")}</tbody></table></details>`
+            : `<p class="muted">No weight yet. You can add one, and so can the client.</p>`}</div>
+        <div class="card"><h2>Meals ticked off, last 14 days</h2><div id="fortnight"></div>
+          <details class="table"><summary>Show as a table</summary><table><thead><tr><th>Date</th><th>Meals</th><th>Calories</th><th>Water</th></tr></thead><tbody>${[...prog.days].reverse().map(d =>
+            `<tr><td>${esc(UI.day(d.date))}</td><td>${d.total ? `${d.done} of ${d.total}` : "–"}</td><td>${d.done ? d.kcal : "–"}</td><td>${d.water}</td></tr>`).join("")}</tbody></table></details></div>
+      </div></div>` : ""}
+
+    <div data-panel="profile">
+      ${client.new_signup ? `<div class="warn">This client signed up themselves. Fill in their age, height, weight and goal, then save and create a plan.</div>` : ""}
+      <div class="card" id="profileCard"><div class="grid">${FIELDS.map(field).join("")}</div>
+        <div class="row between" style="margin-top:16px"><button class="primary" onclick="saveClient()">Save client</button>
+          ${client.id ? `<button class="danger" onclick="deleteClient()">Delete client</button>` : ""}</div></div>
+    </div>
+
+    ${client.id ? `<div data-panel="plans">
+      <div class="card"><h2>Assessment and targets</h2><div id="assess"></div>
+        <div class="row" style="margin-top:14px">
+          <select id="days" aria-label="Plan length" onchange="genDays=+this.value">${[1,3,5,7].map(n => `<option value="${n}" ${n === genDays ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select>
+          <button id="genBtn" class="primary" onclick="generate()">Generate plan</button>
+          <span class="muted">Uses your <a href="/library">meal library</a>. Generate again for different meals.</span></div></div>
+      ${plans.length ? `<div class="card"><h2>Plans</h2>
+        <p class="muted" style="margin-top:-6px">The client only sees plans you share.</p>
+        <div class="scroll"><table><tbody>${plans.map(p => `
+        <tr><td>#${p.id}</td><td>${new Date(p.created).toLocaleDateString()}</td><td>${p.days} day${p.days > 1 ? "s" : ""}</td><td>${Math.round(p.calories)} kcal</td>
+        <td>${p.shared ? `<span class="tag green">Shared</span>` : `<span class="muted">Not shared</span>`}</td>
+        <td style="text-align:end;white-space:nowrap"><button onclick="openPlan(${p.id})">Open</button>
+          <button onclick="toggleShare(${p.id}, ${!p.shared})">${p.shared ? "Unshare" : "Share"}</button>
+          <button class="x" onclick="deletePlan(${p.id})" aria-label="Delete plan ${p.id}" title="Delete plan">✕</button></td></tr>`).join("")}
+        </tbody></table></div></div>` : ""}
+      ${plan ? `<div class="card" id="planCard">
+        <div class="row between"><h2 style="margin:0">Plan #${plan.id} · target ${Math.round(plan.targets.calories)} kcal</h2>
+          ${plan.shared ? `<span class="row"><span class="tag green">The client can see this</span><button onclick="toggleShare(${plan.id}, false)">Unshare</button></span>`
+            : `<button class="primary" onclick="toggleShare(${plan.id}, true)">Share with client</button>`}</div>
+        ${(plan.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join("")}
+        <div id="planBody"></div>
+        <div class="stack" style="margin-top:20px"><h2 style="margin:0">Tips for the client</h2>
+          <textarea id="planNotes" rows="5" dir="auto" aria-label="Tips for the client, one per line">${esc((plan.notes || []).join("\n"))}</textarea>
+          <span class="muted">One tip per line. Press "Save changes" above when you're done.</span></div>
+        <p class="muted">Review the plan before sharing it. Nutrient data: USDA FoodData Central.</p></div>` : ""}
+    </div>
+    <div data-panel="visits"><div class="pair">
+      <div class="card"><div class="row between"><h2>Appointments</h2><button onclick="editVisit()">${icon("plus")} Book</button></div><div id="visits"></div></div>
+      <div class="card"><h2>Private notes</h2><p class="muted" style="margin-top:-6px">Only you can see these. The client never does.</p>
+        <div class="stack"><textarea id="note" rows="3" maxlength="4000" dir="auto" placeholder="What did you talk about? What should you check next time?" aria-label="New private note"></textarea>
+          <div><button class="primary" id="noteBtn" onclick="addNote()">Add note</button></div></div><div id="notes"></div></div></div></div>
+    <div data-panel="questions"><div class="card"><h2>Questions</h2>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      ${replies.length ? `<div class="saved" aria-label="Saved replies">${replies.map((r, i) =>
+        `<button title="${esc(r)}" onclick="$('#reply').value=replies[${i}];$('#reply').focus()">${esc(r.length > 40 ? r.slice(0, 38) + "…" : r)}</button>`).join("")}</div>` : ""}
+      <div class="send"><textarea id="reply" rows="2" maxlength="4000" dir="auto" placeholder="Write your answer…" aria-label="Your answer"></textarea>
+        <button class="primary" id="replyBtn" onclick="sendReply()">Send</button></div></div></div>
+    <div data-panel="login"><div class="card"><h2>Client login</h2><div id="account"></div></div></div>` : ""}`;
+  $("#profileCard").oninput = () => { profileDirty = true; refreshCalc(); };
+  if ($("#planNotes")) $("#planNotes").oninput = e => {
+    plan.notes = e.target.value.split("\n").map(t => t.trim()).filter(Boolean);
+    if (!dirty) { dirty = true; renderPlan(); }
+  };
+  renderAssessment(); renderPlan(); renderChat(); renderAccount(); renderQBadge(); renderVisits(); renderNotes();
+  for (const id in typed) if ($("#" + id)) $("#" + id).value = typed[id];
+  showCtab(ctab);
+}
+
+function contactLinks() {
+  const digits = (client.phone || "").replace(/[^\d+]/g, "").replace(/^00/, "+");
+  if (digits.replace("+", "").length < 7) return "";
+  // WhatsApp needs the country code
+  return `<a class="btn" href="tel:${digits}">${icon("phone")} Call</a>${digits.startsWith("+") ?
+    `<a class="btn" href="https://wa.me/${digits.slice(1).replace(/\+/g, "")}" target="_blank" rel="noopener noreferrer">${icon("send")} WhatsApp</a>` : ""}`;
+}
+
+function renderQBadge() { const n = entry()?.unread, el = $("#qBadge"); if (el) el.innerHTML = n ? `<span class="badge">${n}</span>` : ""; }
+
+// ---------------- progress ----------------
+function drawCharts(animate) {
+  if (!prog || !$("#weightChart")) return;
+  UI.weightChart($("#weightChart"), prog.weights, animate);
+  UI.fortnight($("#fortnight"), prog.days);
+}
+async function addWeight(e) {
+  e.preventDefault();
+  const id = client.id;
+  try {
+    const got = await api(`/api/clients/${id}/weights`, { method:"POST", body:{ ...Object.fromEntries(new FormData(e.target)), today:UI.today() } });
+    if (client?.id === id) { prog = got; render(); toast("Weight added"); }
+  } catch (err) { oops(err); }
+}
+function useWeight(kg) { $("#f_weight_kg").value = kg; saveClient(); }
+let resizeTimer, lastWidth = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === lastWidth) return;
+  lastWidth = innerWidth; clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (client && ctab === "progress") drawCharts(false); }, 200);
+});
 
 // ---------------- client login ----------------
 function renderAccount() {
   const el = $("#account"); if (!el) return;
-  if (!client.id) { el.innerHTML = `<p class="muted">Save the client first.</p>`; return; }
   el.innerHTML = account
-    ? `<p style="margin-top:0">This client can log in with <b>${esc(account.email)}</b> or <b>${esc(account.phone)}</b>.
-         <span class="muted">Since ${new Date(account.created).toLocaleDateString()}</span></p>
-       <details><summary style="cursor:pointer;color:var(--accent);font-weight:600">Change login or reset password</summary>
-         ${accountForm(account.email, account.phone, "New password (leave empty to keep)")}</details>`
-    : `<p class="muted" style="margin-top:0">No login yet. The client can create one on the login page, or you can create it here
-         and send them the details.</p>${accountForm(client.email || "", client.phone || "", "Password (at least 8 characters)")}`;
+    ? `<p style="margin-top:0">They log in with <b>${esc(account.email)}</b> or <b>${esc(account.phone)}</b>.
+         <span class="muted">Since ${new Date(account.created).toLocaleDateString()}.</span></p>
+       ${accountForm(account.email, account.phone, "New password (leave empty to keep the current one)")}`
+    : `<p class="muted" style="margin-top:0">No login yet. Create one here and send the details to the client.
+         If they sign up themselves instead, that creates a separate client.</p>
+       ${accountForm(client.email || "", client.phone || "", "Password (at least 8 characters)")}`;
 }
 
 function accountForm(email, phone, pwLabel) {
-  return `<div class="grid" style="margin-top:10px">
+  return `<div class="grid">
       <label>Login email<input id="a_email" type="email" value="${esc(email)}" /></label>
       <label>Login phone<input id="a_phone" type="tel" value="${esc(phone)}" /></label>
       <label class="wide">${pwLabel}<input id="a_pw" type="text" autocomplete="off" /></label>
     </div>
-    <div class="row" style="margin-top:10px"><button class="primary" onclick="saveAccount()">${account ? "Save login" : "Create login"}</button>
+    <div class="row between" style="margin-top:14px"><button class="primary" onclick="saveAccount()">${account ? "Save login" : "Create login"}</button>
       ${account ? `<button class="danger" onclick="removeAccount()">Remove login</button>` : ""}</div>`;
 }
 
@@ -267,38 +670,74 @@ async function saveAccount() {
   try {
     account = await api(`/api/clients/${client.id}/account`, { method:"POST",
       body:{ email:$("#a_email").value, phone:$("#a_phone").value, password:$("#a_pw").value } });
-    renderAccount(); toast("Login saved");
-  } catch (e) { alert(e.message); }
+    render(); toast("Login saved");
+  } catch (e) { oops(e); }
 }
 
 async function removeAccount() {
-  if (!confirm("Remove this client's login? They won't be able to log in. Their file, plans and questions stay.")) return;
-  await api(`/api/clients/${client.id}/account`, { method:"DELETE" });
-  account = null; renderAccount();
+  if (!await ask({ title:"Remove this login?", text:"They won't be able to log in. Their file, plans, questions and progress stay.", ok:"Remove login", danger:true })) return;
+  try { await api(`/api/clients/${client.id}/account`, { method:"DELETE" }); account = null; render(); toast("Login removed"); }
+  catch (e) { oops(e); }
 }
 
-// ---------------- questions ----------------
-function renderChat() {
-  const el = $("#chat"); if (!el) return;
-  el.innerHTML = messages.length ? messages.map(m => `<div class="msg ${m.sender}" dir="auto">${esc(m.text)}<small>${m.sender === "client" ? esc(client.name) + " · " : "You · "}${new Date(m.created).toLocaleString()}</small></div>`).join("")
-    : `<p class="muted" style="text-align:center">No questions from this client yet.</p>`;
+// ---------------- visits and private notes ----------------
+function renderVisits() {
+  const el = $("#visits"); if (!el) return;
+  const now = UI.today(), next = visits.filter(v => v.date >= now), past = visits.filter(v => v.date < now).reverse();
+  el.innerHTML = `${next.length ? `<div class="agenda">${next.map(v => visitButton(v, true)).join("")}</div>` : `<p class="muted">Nothing booked.</p>`}
+    ${past.length ? `<details class="table" style="margin-top:10px"><summary>Past visits (${past.length})</summary><div class="agenda">${past.map(v => visitButton(v, true)).join("")}</div></details>` : ""}`;
+}
+function renderNotes() {
+  const el = $("#notes"); if (!el) return;
+  el.innerHTML = notes.map(n => `<div class="note"><p dir="auto">${esc(n.text)}</p><div class="row between">
+    <small class="muted">${new Date(n.created).toLocaleString([], { dateStyle:"medium", timeStyle:"short" })}</small>
+    <button class="x" onclick="removeNote(${n.id})">Delete</button></div></div>`).join("");
+}
+async function addNote() {
+  const text = $("#note").value.trim(), id = client.id, btn = $("#noteBtn"); if (!text || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const got = await api(`/api/clients/${id}/notes`, { method:"POST", body:{ text } });
+    if (client?.id === id) { notes = got; $("#note").value = ""; renderNotes(); toast("Note added"); }
+  } catch (e) { oops(e); } finally { btn.disabled = false; }
+}
+async function removeNote(nid) {
+  const id = client.id;
+  if (!await ask({ title:"Delete this note?", text:"This can't be undone.", ok:"Delete note", danger:true })) return;
+  try { await api(`/api/clients/${id}/notes/${nid}`, { method:"DELETE" }); if (client?.id === id) { notes = notes.filter(n => n.id !== nid); renderNotes(); } }
+  catch (e) { oops(e); }
+}
+
+// ---------------- questions (opening this tab marks them as read) ----------------
+async function loadChat() {
+  const id = client.id;
+  try {
+    const got = await api(`/api/clients/${id}/messages`);
+    if (client?.id !== id) return;
+    const changed = messages?.length !== got.length, before = messages?.length;
+    messages = got;
+    if (changed) renderChat(before);
+    if (entry()) entry().unread = 0;
+    renderClients(); renderQBadge();
+  } catch (e) { oops(e); }
+}
+
+function renderChat(seen) {
+  const el = $("#chat"); if (!el || !messages) return;
+  el.innerHTML = messages.length ? messages.map((m, i) => `<div class="msg ${m.sender === "admin" ? "mine" : "theirs"} ${seen != null && i >= seen ? "new" : ""}" dir="auto">${esc(m.text)}<small>${
+      m.sender === "client" ? esc(client.name) : "You"} · ${new Date(m.created).toLocaleString([], { dateStyle:"medium", timeStyle:"short" })}</small></div>`).join("")
+    : `<div class="empty">${food("olive")}<p>No questions from this client yet.</p></div>`;
   el.scrollTop = el.scrollHeight;
 }
 
 async function sendReply() {
-  const text = $("#reply").value.trim(); if (!text) return;
-  try { messages = await api(`/api/clients/${client.id}/messages`, { method:"POST", body:{ text } }); $("#reply").value = ""; renderChat(); }
-  catch (e) { alert(e.message); }
-}
-
-async function toggleShare(id, shared) {
-  if (dirty) { alert("Save your plan changes first."); return; }
+  const text = $("#reply").value.trim(), btn = $("#replyBtn"); if (!text || btn.disabled) return;
+  const id = client.id, before = messages?.length;
+  btn.disabled = true;
   try {
-    const p = await api(`/api/plans/${id}/share`, { method:"POST", body:{ shared } });
-    if (plan && plan.id === id) plan.shared = p.shared;
-    plans = await api(`/api/clients/${client.id}/plans`); render();
-    toast(shared ? "The client can now see this plan" : "Plan hidden from the client");
-  } catch (e) { alert(e.message); }
+    const got = await api(`/api/clients/${id}/messages`, { method:"POST", body:{ text } });
+    if (client?.id === id) { messages = got; $("#reply").value = ""; renderChat(before); }
+  } catch (e) { oops(e); } finally { btn.disabled = false; }
 }
 
 // ---------------- assessment ----------------
@@ -306,71 +745,88 @@ let calcTimer;
 function refreshCalc() {
   clearTimeout(calcTimer);
   calcTimer = setTimeout(async () => {
-    const d = formData();
-    try { assessment = await api("/api/calc", { method:"POST", body:d }); }
-    catch (e) { assessment = { error: e.message }; }
-    renderAssessment();
+    if (!client) return;
+    const turn = opening;
+    let result;
+    try { result = await api("/api/calc", { method:"POST", body:formData() }); }
+    catch (e) { result = { error: e.message }; }
+    if (turn === opening) { assessment = result; renderAssessment(); }
   }, 300);
 }
 
 function renderAssessment() {
   const el = $("#assess"); if (!el) return;
   const a = assessment;
-  if (!a) { el.innerHTML = `<p class="muted">Fill in sex, age, height and weight.</p>`; return; }
-  if (a.error) { el.innerHTML = `<p class="muted">${esc(a.error)}</p>`; return; }
+  if (!a || a.error) {
+    el.innerHTML = `<p class="muted">${a ? `Complete the profile first: ${esc(a.error)}.` : "Calculating…"}</p>`; return;
+  }
   const t = a.targets;
   el.innerHTML = `
     <div class="stats">
       <div class="stat"><b>${a.bmi}</b><span>BMI · ${a.bmi_category}</span></div>
       <div class="stat"><b>${a.bmr}</b><span>BMR kcal (${a.bmr_formula})</span></div>
       <div class="stat"><b>${a.tdee}</b><span>TDEE kcal (×${a.activity_factor})</span></div>
-      <div class="stat"><b>${a.healthy_weight_range_kg.join("–")}</b><span>Healthy weight kg</span></div>
-      <div class="stat"><b>${a.water_l} L</b><span>Water / day</span></div>
+      <div class="stat"><b>${a.healthy_weight_range_kg.join("–")}</b><span>healthy weight (kg)</span></div>
+      <div class="stat"><b>${a.water_l} L</b><span>water a day</span></div>
     </div>
-    <p class="muted">Daily targets. Override any value before generating.
-      ${a.expected_weekly_change_kg != null ? `Expected change: <b>${a.expected_weekly_change_kg > 0 ? "+" : ""}${a.expected_weekly_change_kg} kg/week</b>.` : ""}
-      Split P/C/F: ${a.macro_split_pct.protein}/${a.macro_split_pct.carbs}/${a.macro_split_pct.fat}%</p>
+    <p class="muted">Daily targets. Type a number to replace the calculated one.
+      ${a.expected_weekly_change_kg != null ? `Expected change: <b>${a.expected_weekly_change_kg > 0 ? "+" : ""}${a.expected_weekly_change_kg} kg a week</b>.` : ""}
+      Protein/carbs/fat: ${a.macro_split_pct.protein}/${a.macro_split_pct.carbs}/${a.macro_split_pct.fat}%</p>
     <div class="grid">
-      ${["calories","protein_g","carbs_g","fat_g"].map(k => `
-        <label>${k.replace("_g"," (g)")}<input id="t_${k}" type="number" placeholder="${t[k]}" /></label>`).join("")}
+      ${TARGETS.map(k => `<label>${k === "calories" ? "Calories" : k[0].toUpperCase() + k.slice(1).replace("_g", " (g)")}
+        <input type="number" id="t_${k}" placeholder="${t[k]}" value="${esc(overrides[k] ?? "")}" oninput="overrides.${k}=this.value" /></label>`).join("")}
     </div>
-    ${a.warnings.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}`;
+    ${a.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join("")}`;
 }
 
 // ---------------- plans ----------------
+const planLeaveOk = async () => !dirty || !!await ask({ title:"Discard plan changes?", text:"Your changes to this plan haven't been saved.", ok:"Discard", danger:true });
+const showPlan = () => $("#planCard")?.scrollIntoView({ behavior: UI.calm() ? "auto" : "smooth" });
+
 async function generate() {
-  if (!client.id) { alert("Save the client first."); return; }
-  // read overrides before anything re-renders the page
-  const targets = {};
-  ["calories","protein_g","carbs_g","fat_g"].forEach(k => { const v = $("#t_" + k)?.value; if (v) targets[k] = +v; });
-  const days = +$("#days").value, language = $("#f_plan_language").value;
-  const btn = $("#genBtn"); btn.disabled = true;
-  btn.textContent = `Building ${days}-day plan…`;
+  if (!await planLeaveOk()) return;
+  const targets = {}, id = client.id;
+  TARGETS.forEach(k => { if (overrides[k]) targets[k] = +overrides[k]; });
+  const btn = $("#genBtn"), language = $("#f_plan_language").value; btn.disabled = true; btn.classList.add("busy");
+  btn.textContent = `Building ${genDays}-day plan…`;
   try {
-    client = await api(`/api/clients/${client.id}`, { method:"PUT", body:formData() });
-    plan = await api(`/api/clients/${client.id}/plans`, { method:"POST", body:{ days, language, targets } });
-    plans = await api(`/api/clients/${client.id}/plans`); dayIdx = 0; dirty = false;
-    render(); document.getElementById("planCard")?.scrollIntoView({ behavior:"smooth" });
-  } catch (e) { alert(e.message); }
-  finally { btn.disabled = false; btn.textContent = "Generate plan"; }
+    const saved = await api(`/api/clients/${id}`, { method:"PUT", body:formData() });
+    const made = await api(`/api/clients/${id}/plans`, { method:"POST", body:{ days:genDays, language, targets } });
+    const list = await api(`/api/clients/${id}/plans`);
+    if (client?.id !== id) return;
+    client = saved; plan = made; plans = list; dayIdx = 0; dirty = profileDirty = false; shownKey = null;
+    await loadClients(); render(); showPlan(); toast("Plan ready. Review it, then share it.");
+  } catch (e) { oops(e); }
+  finally { btn.disabled = false; btn.classList.remove("busy"); btn.textContent = "Generate plan"; }
 }
 
 async function openPlan(id) {
-  if (dirty && !confirm("Discard unsaved plan edits?")) return;
-  plan = await api(`/api/plans/${id}`); dayIdx = 0; dirty = false; render();
-  document.getElementById("planCard")?.scrollIntoView({ behavior:"smooth" });
+  if (!await planLeaveOk()) return;
+  try { plan = await api(`/api/plans/${id}`); dayIdx = 0; dirty = false; render(); showPlan(); } catch (e) { oops(e); }
 }
 
 async function deletePlan(id) {
-  if (!confirm("Delete this plan?")) return;
-  await api(`/api/plans/${id}`, { method:"DELETE" });
-  if (plan && plan.id === id) plan = null;
-  plans = await api(`/api/clients/${client.id}/plans`); render();
+  if (!await ask({ title:`Delete plan #${id}?`, text:"This can't be undone. If it's shared, the client loses it too.", ok:"Delete plan", danger:true })) return;
+  try {
+    await api(`/api/plans/${id}`, { method:"DELETE" });
+    if (plan && plan.id === id) { plan = null; dirty = false; }
+    plans = await api(`/api/clients/${client.id}/plans`); render();
+  } catch (e) { oops(e); }
 }
 
 async function savePlan() {
-  try { plan = await api(`/api/plans/${plan.id}`, { method:"PUT", body:plan }); dirty = false; render(); toast("Plan saved"); }
-  catch (e) { alert(e.message); }
+  try { plan = await api(`/api/plans/${plan.id}`, { method:"PUT", body:plan }); dirty = false; renderPlan(); toast("Plan saved"); }
+  catch (e) { oops(e); }
+}
+
+async function toggleShare(id, shared) {
+  if (dirty) return toast("Save your plan changes first.", true);
+  try {
+    const p = await api(`/api/plans/${id}/share`, { method:"POST", body:{ shared } });
+    if (plan && plan.id === id) { plan.shared = p.shared; plan.shared_at = p.shared_at; }
+    plans = await api(`/api/clients/${client.id}/plans`); render();
+    toast(shared ? "The client can now see this plan" : "Plan hidden from the client");
+  } catch (e) { oops(e); }
 }
 
 function sumRows(rows) {
@@ -401,172 +857,135 @@ function household(it) {
   const whole = Math.floor(q), half = q % 1 >= .5;
   const qty = (whole ? String(whole) : "") + (half ? "½" : "");
   let unit = ar && it.unit_ar ? it.unit_ar : it.unit;
-  if (!ar && q > 1) unit = /(tbsp|tsp)$/.test(unit) ? unit : /half$/.test(unit) ? unit.slice(0, -4) + "halves"
+  if (!(ar && it.unit_ar) && q > 1) unit = /(tbsp|tsp)$/.test(unit) ? unit : /half$/.test(unit) ? unit.slice(0, -4) + "halves"
                         : /(tomato|potato)$/.test(unit) ? unit + "es" : unit + "s";
   return `${qty} ${unit}`;
 }
 
+function changed() { dirty = true; recompute(); renderPlan(); }
 function setGrams(mi, ii, v) {
   const it = plan.days[dayIdx].meals[mi].items[ii];
   it.grams = Math.max(0, +v || 0);
-  if (it.unit_g) it.household = household(it);
-  dirty = true; recompute(); renderPlan();
+  it.household = household(it);
+  changed();
 }
-function removeItem(mi, ii) {
-  plan.days[dayIdx].meals[mi].items.splice(ii, 1); dirty = true; recompute(); renderPlan();
-}
+function removeItem(mi, ii) { plan.days[dayIdx].meals[mi].items.splice(ii, 1); changed(); }
 async function addItem(mi) {
-  const q = prompt("Food to add (English, e.g. 'apple raw', 'rice white cooked'):"); if (!q) return;
-  const grams = +prompt("Grams:", "100"); if (!grams) return;
+  const id = plan.id, meal = plan.days[dayIdx].meals[mi];
+  const got = await ask({ title:"Add a food", ok:"Add food", fields:[
+    { name:"q", label:"Food, in English", placeholder:"apple raw, rice white cooked…" },
+    { name:"grams", label:"Grams", type:"number", value:100, attrs:'min="1" max="2000" step="any"' }] });
+  if (!got) return;
   try {
-    const f = await api(`/api/food?q=${encodeURIComponent(q)}`);
-    plan.days[dayIdx].meals[mi].items.push({ food:q, search_term:q, grams, household:`${grams} g`,
-      matched:f.description, fdc_id:f.fdc_id, per_100g:f.per_100g, flags:[] });
-    dirty = true; recompute(); renderPlan();
-  } catch (e) { alert(e.message); }
+    const f = await api(`/api/food?q=${encodeURIComponent(got.q)}`), grams = +got.grams;
+    if (plan?.id !== id) return;
+    const it = { food:got.q, search_term:got.q, grams, matched:f.description, fdc_id:f.fdc_id, per_100g:f.per_100g, flags:[] };
+    it.household = household(it);
+    meal.items.push(it); changed();
+  } catch (e) { oops(e); }
 }
 
 function diffCell(label, actual, target, unit) {
   const pct = target ? Math.round((actual - target) / target * 100) : 0;
-  const cls = Math.abs(pct) <= (label === "Calories" ? 5 : 10) ? "ok" : "off";
-  return `<div><b>${label}</b><br>${Math.round(actual)}${unit} / ${Math.round(target)}${unit}
-          <span class="${cls}">(${pct > 0 ? "+" : ""}${pct}%)</span></div>`;
+  const good = Math.abs(pct) <= (label === "Calories" ? 5 : 10);
+  return `<div><b>${label}</b><br>${Math.round(actual)}${unit} of ${Math.round(target)}${unit}
+          <span class="${good ? "ok" : "off"}">${good ? "✓" : "!"} ${pct > 0 ? "+" : ""}${pct}%</span></div>`;
 }
 
 function renderPlan() {
   const el = $("#planBody"); if (!el || !plan) return;
   const d = plan.days[dayIdx], t = plan.targets;
   el.innerHTML = `
-    <div class="tabs">${plan.days.map((x, i) => `<button class="${i === dayIdx ? "on" : ""}" onclick="dayIdx=${i};renderPlan()">Day ${x.day}</button>`).join("")}</div>
+    <div class="days">${plan.days.map((x, i) => `<button class="${i === dayIdx ? "on" : ""}" onclick="dayIdx=${i};renderPlan()">Day ${x.day}</button>`).join("")}</div>
     ${d.meals.map((m, mi) => `
-      <div class="meal-h"><span><b>${esc(m.name)}</b> ${m.time ? `<span class="muted">· ${esc(m.time)}</span>` : ""} — ${esc(m.title)}</span>
+      <div class="meal-h"><span dir="auto"><b>${esc(m.title)}</b> <span class="muted">${esc(m.name)}${m.time ? ` · ${esc(m.time)}` : ""}</span></span>
         <span class="muted">${Math.round(m.totals.calories)} kcal · P ${m.totals.protein_g} · C ${m.totals.carbs_g} · F ${m.totals.fat_g}</span></div>
       <div class="scroll"><table><thead><tr><th>Food</th><th>Measure</th><th>Grams</th><th>kcal</th><th>P</th><th>C</th><th>F</th><th></th></tr></thead><tbody>
       ${m.items.map((it, ii) => `<tr>
-        <td dir="auto">${esc(it.food)}<div class="matched">${it.matched ? "USDA: " + esc(it.matched) : "⚠ no USDA match"}</div>
+        <td dir="auto">${esc(it.food)}<div class="matched">${it.matched ? "USDA: " + esc(it.matched) : "No USDA match, not counted"}</div>
             ${(it.flags || []).map(f => `<div class="flag">${esc(f)}</div>`).join("")}</td>
-        <td dir="auto">${esc(it.household)}</td>
-        <td><input class="g" type="number" min="0" value="${it.grams}" onchange="setGrams(${mi},${ii},this.value)" /></td>
+        <td dir="auto">${qty(it.household)}</td>
+        <td><input class="g" type="number" min="0" step="any" value="${it.grams}" aria-label="Grams of ${esc(it.food)}" onchange="setGrams(${mi},${ii},this.value)" /></td>
         <td>${it.nutrients ? Math.round(it.nutrients.calories) : "–"}</td>
         <td>${it.nutrients?.protein_g ?? "–"}</td><td>${it.nutrients?.carbs_g ?? "–"}</td><td>${it.nutrients?.fat_g ?? "–"}</td>
-        <td><button class="x" title="Remove" onclick="removeItem(${mi},${ii})">✕</button></td></tr>`).join("")}
+        <td><button class="x" aria-label="Remove ${esc(it.food)}" title="Remove" onclick="removeItem(${mi},${ii})">✕</button></td></tr>`).join("")}
       </tbody></table></div>
-      <button class="x" onclick="addItem(${mi})">+ add food</button>`).join("")}
+      <button class="x" onclick="addItem(${mi})">${icon("plus")} Add food</button><button class="x" onclick="swapMeal(${mi})">${icon("swap")} Swap meal</button>`).join("")}
     <div class="bar">
       ${diffCell("Calories", d.totals.calories, t.calories, "")}
-      ${diffCell("Protein", d.totals.protein_g, t.protein_g, "g")}
-      ${diffCell("Carbs", d.totals.carbs_g, t.carbs_g, "g")}
-      ${diffCell("Fat", d.totals.fat_g, t.fat_g, "g")}
+      ${diffCell("Protein", d.totals.protein_g, t.protein_g, " g")}
+      ${diffCell("Carbs", d.totals.carbs_g, t.carbs_g, " g")}
+      ${diffCell("Fat", d.totals.fat_g, t.fat_g, " g")}
     </div>
-    <p class="muted">Fiber ${d.totals.fiber_g} g (target ${t.fiber_g ?? "–"}) · Sugar ${d.totals.sugar_g} g · Sodium ${Math.round(d.totals.sodium_mg)} mg</p>
+    <p class="muted">Fibre ${d.totals.fiber_g} g (target ${t.fiber_g ?? "–"}) · Sugar ${d.totals.sugar_g} g · Sodium ${Math.round(d.totals.sodium_mg)} mg</p>
     <div class="row"><button class="primary" onclick="savePlan()" ${dirty ? "" : "disabled"}>${dirty ? "Save changes" : "Saved"}</button>
-      <button onclick="printPlan()">Print / PDF</button></div>`;
+      <button onclick="openBooklet()">${icon("book")} Booklet / PDF</button>
+      ${plan.days.length > 1 ? `<button onclick="copyDay()">${icon("copy")} Copy this day</button>` : ""}</div>`;
 }
 
-// ---------------- main render ----------------
-function field([k, label, type, cls]) {
-  const v = client[k] ?? "";
-  let input;
-  if (type.startsWith("select:")) {
-    input = `<select id="f_${k}" onchange="refreshCalc()">${type.slice(7).split(",").map(o =>
-      `<option value="${o}" ${String(v) === o ? "selected" : ""}>${o || "no"}</option>`).join("")}</select>`;
-  } else if (type === "textarea") {
-    input = `<textarea id="f_${k}" dir="auto">${esc(v)}</textarea>`;
-  } else {
-    input = `<input id="f_${k}" type="${type}" value="${esc(v)}" dir="auto" oninput="refreshCalc()" />`;
-  }
-  return `<label class="${cls || ""}">${label}${input}</label>`;
+function openBooklet() {
+  if (dirty) return toast("Save your plan changes first, so they're in the booklet.", true);
+  window.open(`/booklet/${plan.id}`, "_blank");
 }
 
-function render() {
-  if (!client) return;
-  $("#main").innerHTML = `
-    <button class="back" onclick="backToList()">← All clients</button>
-    ${client.new_signup ? `<div class="warn">This client signed up themselves. Fill in their profile (age, height, weight, goal…),
-      save, then generate and share a plan.</div>` : ""}
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2>${client.id ? esc(client.name) : "New client"}</h2>
-        <div class="row">${client.id ? `<button class="danger" onclick="deleteClient()">Delete</button>` : ""}
-        <button class="primary" onclick="saveClient()">Save client</button></div></div>
-      <div class="grid">${FIELDS.map(field).join("")}</div>
-    </div>
-    <div class="card"><h2>Assessment & targets</h2><div id="assess"></div>
-      <div class="row" style="margin-top:12px">
-        <select id="days">${[1,3,5,7].map(n => `<option value="${n}" ${n === 7 ? "selected" : ""}>${n} day${n > 1 ? "s" : ""}</option>`).join("")}</select>
-        <button id="genBtn" class="primary" onclick="generate()">Generate plan</button>
-        <span class="muted">Built from your <a href="/library">meal library</a>. Generate again for different meals.</span>
-      </div>
-    </div>
-    ${plans.length ? `<div class="card"><h2>Plans</h2>
-      <p class="muted" style="margin-top:-6px">The client only sees plans you share.</p>
-      <div class="scroll"><table><tbody>${plans.map(p => `
-      <tr><td>#${p.id}</td><td>${new Date(p.created).toLocaleString()}</td><td>${p.days} days</td><td>${Math.round(p.calories)} kcal</td>
-      <td>${p.shared ? `<span class="shared">✓ Shared</span>` : `<span class="muted">Not shared</span>`}</td>
-      <td style="text-align:right;white-space:nowrap"><button onclick="openPlan(${p.id})">Open</button>
-        <button onclick="toggleShare(${p.id}, ${!p.shared})">${p.shared ? "Unshare" : "Share"}</button>
-        <button class="x" onclick="deletePlan(${p.id})" title="Delete plan">✕</button></td></tr>`).join("")}
-      </tbody></table></div></div>` : ""}
-    ${client.id ? `<div class="card"><h2>Questions</h2>
-      <div class="chat" id="chat"></div>
-      <div class="send"><textarea id="reply" rows="2" dir="auto" placeholder="Write your answer…"></textarea>
-        <button class="primary" onclick="sendReply()">Send</button></div></div>
-    <div class="card"><h2>Client login</h2><div id="account"></div></div>` : ""}
-    ${plan ? `<div class="card" id="planCard">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Plan #${plan.id} · ${plan.days.length} days · target ${Math.round(plan.targets.calories)} kcal</h2>
-        ${plan.shared ? `<span class="row"><span class="shared">✓ The client can see this plan</span>
-            <button onclick="toggleShare(${plan.id}, false)">Unshare</button></span>`
-          : `<button class="primary" onclick="toggleShare(${plan.id}, true)" ${dirty ? "disabled title='Save your changes first'" : ""}>Share with client</button>`}
-      </div><div style="height:10px"></div>
-      ${(plan.warnings || []).map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
-      <div id="planBody"></div>
-      ${plan.notes?.length ? `<h2 style="margin-top:16px">Notes for the client</h2><ul dir="auto">${plan.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-      <p class="muted">Plan built from your meal library. Review it before sharing. Nutrient data: USDA FoodData Central.</p></div>` : ""}`;
-  renderAssessment(); renderPlan(); renderChat(); renderAccount();
+async function copyDay() {
+  const from = plan.days[dayIdx], id = plan.id;
+  const got = await ask({ title:`Copy day ${from.day}`, text:"It replaces all meals on the day you choose.", ok:"Copy", fields:[
+    { name:"to", label:"Copy to", type:"select", options:plan.days.flatMap((d, i) => i === dayIdx ? [] : [[i, `Day ${d.day}`]]) }] });
+  if (!got || plan?.id !== id) return;
+  plan.days[+got.to].meals = JSON.parse(JSON.stringify(from.meals));
+  dayIdx = +got.to; changed(); toast(`Day ${from.day} copied. Save to keep it.`);
 }
 
-// ---------------- print ----------------
-function printPlan() {
-  const a = plan.assessment || {}, c = plan.client_snapshot || {}, t = plan.targets;
-  const rtl = plan.language === "Arabic" ? ` dir="rtl"` : "";
-  $("#print").innerHTML = `
-    <h1>${esc($("#clinic").value || "Personal Nutrition Plan")}</h1>
-    <p><b>${esc(c.name)}</b> · ${esc(c.age)} y · ${esc(c.height_cm)} cm · ${esc(c.weight_kg)} kg · Goal: ${esc(c.goal)}<br>
-    BMI ${a.bmi ?? "–"} · BMR ${a.bmr ?? "–"} kcal · TDEE ${a.tdee ?? "–"} kcal · Water ${a.water_l ?? "–"} L/day<br>
-    <b>Daily target:</b> ${Math.round(t.calories)} kcal · Protein ${Math.round(t.protein_g)} g · Carbs ${Math.round(t.carbs_g)} g · Fat ${Math.round(t.fat_g)} g
-    ${c.allergies ? `<br><b>Allergies:</b> ${esc(c.allergies)}` : ""}</p>
-    ${plan.days.map(d => `<div class="day"${rtl}><h2>Day ${d.day} · ${Math.round(d.totals.calories)} kcal</h2>
-      ${d.meals.map(m => `<h3>${esc(m.name)}${m.time ? " · " + esc(m.time) : ""}: ${esc(m.title)} <span class="muted">(${Math.round(m.totals.calories)} kcal)</span></h3>
-        <table><tbody>${m.items.map(it => `<tr><td>${esc(it.food)}</td><td>${esc(it.household)}</td><td>${it.grams} g</td></tr>`).join("")}</tbody></table>`).join("")}
-      </div>`).join("")}
-    ${plan.notes?.length ? `<h2>Notes</h2><ul${rtl}>${plan.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-    <p class="muted">Prepared ${new Date().toLocaleDateString()}</p>`;
-  window.print();
+async function swapMeal(mi) {
+  const id = plan.id, di = dayIdx, m = plan.days[di].meals[mi];
+  let list;
+  try { list = await api(`/api/plans/${id}/alternatives?day=${di}&meal=${mi}&kcal=${Math.round(m.totals.calories)}`); } catch (e) { return oops(e); }
+  if (plan?.id !== id || plan.days[di].meals[mi] !== m) return;
+  if (!list.length) return toast("No other meal in your library suits this client here.", true);
+  const d = document.createElement("dialog");
+  d.innerHTML = `<h2>Swap this meal</h2><p>Instead of ${esc(m.title)} (${Math.round(m.totals.calories)} kcal). These follow the client's allergies, dislikes and diet, with portions adjusted to match the calories.</p>
+    <div class="options">${list.map((x, i) => `<button class="flat" data-i="${i}"><bdi>${esc(x.title)}</bdi><span>${Math.round(x.totals.calories)} kcal · ${Math.round(x.totals.protein_g)} g protein${
+      x.removed.length ? ` · without ${esc(x.removed.join(", "))}` : ""}</span></button>`).join("")}</div>
+    <div class="row"><button data-close>Cancel</button></div>`;
+  d.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.i) { const { removed, ...meal } = list[+b.dataset.i]; plan.days[di].meals[mi] = meal; changed(); toast("Meal swapped. Save to keep it."); }
+    d.close();
+  };
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
 }
 
-function toast(msg) {
-  const t = document.createElement("div");
-  t.textContent = msg;
-  t.style.cssText = "position:fixed;bottom:20px;right:20px;background:#1d2420;color:#fff;padding:10px 16px;border-radius:8px;z-index:9";
-  document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
-}
-
-window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-loadClients();
+window.addEventListener("beforeunload", e => { if (dirty || profileDirty) { e.preventDefault(); e.returnValue = ""; } });
+const helper = UI.chatWidget({
+  role:"admin",
+  context:() => client?.id ? { client_id:client.id } : {},
+  clients:() => clients,
+  open:l => l.view ? go(l.view) : openClient(l.client_id, l.tab),
+  onMessages(msgs, id) {
+    const c = clients.find(c => c.id === id); if (c) c.unread = 0;
+    if (client?.id === id && messages && messages.length !== msgs.length) { const before = messages.length; messages = msgs; renderChat(before); }
+    renderClients(); renderQBadge();
+  },
+});
+document.getElementById("helper").classList.add("tabbed");
+setView("home");
+loadClients().catch(oops);
+showHome();
 
 // new questions and sign-ups show up without reloading the page
-setInterval(async () => {
+async function refresh() {
   if (document.hidden) return;
   try {
     clients = await api("/api/clients");
-    if (client?.id) {
-      const fresh = await api(`/api/clients/${client.id}/messages`);
-      if (fresh.length !== messages.length) { messages = fresh; renderChat(); }
-      const c = clients.find(c => c.id === client.id); if (c) c.unread = 0;
-    }
-    renderClients();
+    renderClients(); renderQBadge();
+    if (view === "home" && !document.querySelector("dialog[open]")) showHome(false);
+    else if (client.id && ctab === "questions") loadChat();
   } catch {}
-}, 30000);
+}
+setInterval(refresh, 30000);
+document.addEventListener("visibilitychange", refresh);
 </script>
 </body>
 </html>
