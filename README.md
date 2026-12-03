@@ -1,62 +1,97 @@
-# NutriAI: AI diet planner for nutrition specialists
+# NutriAI: diet planner for nutrition specialists
 
-The specialist enters a client's profile. The app calculates BMR, TDEE and macro targets, then AI drafts a
-full multi-day meal plan. Every food is checked against USDA data and the portions are balanced to hit the
-targets. The specialist reviews and edits the plan, then prints it for the client.
+NutriAI is a Flask + SQLite web app for a nutritionist and their clients. It uses **no paid AI service**.
+The nutritionist enters a client's profile, the app calculates their targets, and it builds a multi-day plan
+from the clinic's own **meal library**. Every food's nutrients come from **USDA FoodData Central**.
+Clients log in to a portal of their own.
 
 ## Features
-- **Client records** (SQLite): body stats, goal, activity, allergies, dislikes, medical notes, cuisine, budget
-- **Assessment** (calc.py, deterministic, no AI):
-  - BMI and healthy weight range
-  - BMR: Mifflin-St Jeor, or Katch-McArdle when body-fat % is known
-  - TDEE = BMR × activity factor (1.2 to 1.9)
-  - Calorie target from the goal rate (7700 kcal ≈ 1 kg). The deficit is capped at max(25% of TDEE, 550 kcal),
-    and calories never go below BMR or 1200/1500 kcal
-  - Protein in g/kg (adjusted body weight when BMI ≥ 30), fat as % of calories, carbs as the remainder;
-    fiber and water targets
-  - Warnings for under-18s, pregnancy, low BMI and low carbs
-- **AI plan generation** (planner.py): 1 to 7 days, 3 to 6 meals per day, in English, Arabic or French
-  - Respects allergies (including hidden sources), dislikes, medical notes and local cuisine
-  - All nutrients come from USDA FoodData Central; the AI never supplies the numbers
-  - Auto-balances each day's portions to the calorie target (within ±25%)
-  - Flags possible allergens and any foods without a USDA match for the specialist to review
-- **Plan editor**: edit grams, remove or add foods, see live totals against targets, save
-- **Print / PDF**: a clean client handout with the clinic name, assessment and every day of the plan (RTL for Arabic)
-- **Password protection** with `APP_PASSWORD`, because client health data must not be public
+
+**Nutritionist (admin)**
+- **Client records:** body stats, goal, activity, allergies, dislikes, medical notes, cuisine and budget,
+  plus a sortable and filterable client table with CSV export
+- **Assessment** (`calc.py`): BMI, BMR (Mifflin-St Jeor or Katch-McArdle), TDEE, calorie and macro targets,
+  fiber and water targets, and safety warnings (under-18s, pregnancy, low BMI, low carbs)
+- **Plan generation** (`planner.py`): 1 to 7 days and 3 to 6 meals a day, in English, Arabic or French
+  - Built from the meal library, with portions balanced to the calorie target
+  - Allergies, dislikes, medical notes and diet rules are applied to whole plans and single-meal swaps
+- **Plan editor:** edit grams, swap a meal, copy a day, add foods from USDA and edit the tips,
+  then share the plan with the client
+- **Meal library** (`/library`): add and edit the meals the planner uses (36 starter meals are included)
+- **Booklet / PDF:** an illustrated A4 booklet for each plan, with a cover in a choice of colours,
+  a personal message, day pages, a shopping list and a tracker. It is saved through the browser's
+  "Save as PDF", and Arabic booklets are laid out right to left.
+- **Calendar:** weekly appointments with a double-booking warning
+- **Messages:** an inbox of client questions, saved replies and group messages
+- **Client page extras:** private notes, weigh-ins, and Call and WhatsApp buttons
+- **Assistant:** a rule-based chatbot that answers questions from the app's own data (not generative AI)
+- **Backup:** one-click download of all data from Settings
 - Quick meal analyzer at `/quick`
 
-## Setup
+**Client portal** (`/me`)
+- Their own shared plans, booklet and shopping list
+- Progress tracking: meals ticked off, water, weight, streaks and badges
+- Next appointment, messages to the nutritionist, and a chatbot for questions about their plan
+
+**Logins**
+- The admin logs in with `APP_USER` / `APP_PASSWORD`.
+- Clients log in with their email or phone and a password. They can sign up on the login page,
+  or the nutritionist can create their account. Set `ALLOW_SIGNUP=0` to allow only the second.
+- A login is locked for 15 minutes after 10 wrong passwords. Clients only ever see their own data.
+
+## Run it locally
 ```bash
-python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+python -m venv venv
+venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env    # fill in the keys and set APP_PASSWORD
-python app.py           # http://localhost:5000
+copy .env.example .env           # macOS/Linux: cp .env.example .env
 ```
-- Anthropic key: https://console.anthropic.com
-- USDA key (free, 1000 requests/hour): https://fdc.nal.usda.gov/api-key-signup
-
-## Deploy
-Plan generation can take 1 to 2 minutes, so raise the timeout:
+Then edit `.env` and set at least `APP_PASSWORD`, `SECRET_KEY` and `USDA_API_KEY`
+(the USDA key is free from https://fdc.nal.usda.gov/api-key-signup). Then start the app:
 ```bash
-gunicorn app:app -w 2 --timeout 180 -b 0.0.0.0:$PORT
+python app.py                    # open http://localhost:5000
 ```
-Works on Render, Railway or a VPS. Use a persistent disk for `nutriai.db` and `cache.db`, and always set `APP_PASSWORD`.
+Every setting is explained in [.env.example](.env.example).
 
-## API
-| Method | Path | Purpose |
-|---|---|---|
-| POST | /api/calc | Profile → BMI, BMR, TDEE, targets, warnings |
-| GET/POST | /api/clients | List / create clients |
-| GET/PUT/DELETE | /api/clients/:id | Read / update / delete a client |
-| GET | /api/clients/:id/plans | List a client's plans |
-| POST | /api/clients/:id/plans | Generate a plan `{days, language, targets?}` |
-| GET/PUT/DELETE | /api/plans/:id | Read / save edits / delete a plan |
-| GET | /api/food?q= | USDA lookup for manual additions |
-| POST | /api/analyze | Quick meal analyzer |
+## Deploy on Render
+1. Create a **Web Service** from this GitHub repo, using a **paid instance**. The free tier has no
+   persistent disk, so all data would be lost on every restart.
+2. **Build command:**
+   ```
+   pip install -r requirements.txt
+   ```
+3. **Start command:**
+   ```
+   gunicorn app:app -w 1 --threads 4 --timeout 120 -b 0.0.0.0:$PORT
+   ```
+   Keep one worker (`-w 1`), because SQLite works best with a single process.
+4. Add a **persistent disk** of 1 GB mounted at `/var/data`.
+5. Set these **environment variables**:
 
-## Cost
-One 7-day plan is a single Claude call plus cached USDA lookups. Check current API pricing and include it in your monthly fee.
+   | Variable | Value |
+   |---|---|
+   | `USDA_API_KEY` | your free USDA key |
+   | `APP_USER` | the admin login name |
+   | `APP_PASSWORD` | a strong admin password |
+   | `SECRET_KEY` | a long random string (see below) |
+   | `COOKIE_SECURE` | `1` |
+   | `APP_DB` | `/var/data/nutriai.db` |
+   | `CACHE_DB` | `/var/data/cache.db` |
+   | `ALLOW_SIGNUP` | `1` to let clients sign up, `0` to create every account yourself |
+
+   Do **not** set `FLASK_DEBUG` on the server.
+
+   Generate `SECRET_KEY` with:
+   ```
+   python -c "import secrets;print(secrets.token_hex(32))"
+   ```
+   If you change it later, everyone is logged out.
+6. Deploy, open the site, log in as the admin, and set the clinic name and contact in **Settings**.
+
+**Backups:** download a backup **every week** from **Settings → Backup** and keep it somewhere private.
+It contains client health data and password hashes. The app has no restore button.
 
 ## Disclaimer
 This tool drafts plans for a qualified specialist to review. It is not a substitute for professional judgement,
-especially for medical conditions, pregnancy, children or eating disorders.
+especially for medical conditions, pregnancy, children or eating disorders. The chatbot is keyword-based
+and does not give medical advice.

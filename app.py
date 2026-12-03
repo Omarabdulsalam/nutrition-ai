@@ -143,8 +143,15 @@ def auth_login():
     return jsonify(user) if user else err(error, 401)
 
 
+def signup_open():
+    """ALLOW_SIGNUP=0 means only the nutritionist can create client logins."""
+    return os.getenv("ALLOW_SIGNUP", "1").strip() != "0"
+
+
 @app.post("/api/auth/signup")
 def auth_signup():
+    if not signup_open():
+        return err("Sign-up is closed. Ask your nutritionist for an account.", 403)
     b = request.get_json(silent=True) or {}
     name = (b.get("name") or "").strip()
     email = auth.normalize_email(b.get("email"))
@@ -186,8 +193,8 @@ def auth_me():
 # ---------- settings (clinic name shown to clients and on printouts) ----------
 @app.get("/api/clinic")
 def clinic_name_public():
-    """Only the clinic name, for the login page."""
-    return jsonify(clinic=db.get_setting("clinic", ""))
+    """Only the clinic name and whether sign-up is open, for the login page."""
+    return jsonify(clinic=db.get_setting("clinic", ""), signup=signup_open())
 
 
 @app.get("/api/settings")

@@ -138,7 +138,15 @@ $("#login").onsubmit = e => { e.preventDefault(); submit(e.target, "/api/auth/lo
 $("#signup").onsubmit = e => { e.preventDefault(); submit(e.target, "/api/auth/signup"); };
 if (location.hash === "#signup") show("signup");
 
-fetch("/api/clinic").then(r => r.json()).then(d => { if (d.clinic) { $("#clinic").textContent = d.clinic; document.title = d.clinic; } }).catch(() => {});
+fetch("/api/clinic").then(r => r.json()).then(d => {
+  if (d.clinic) { $("#clinic").textContent = d.clinic; document.title = d.clinic; }
+  if (d.signup === false) {          // only the nutritionist creates accounts
+    show("login");
+    $("#tabs").hidden = true;
+    $("#signup").remove();
+    $("#login .hint").textContent = "No account yet? Ask your nutritionist to create one. Forgot your password? Ask them to reset it.";
+  }
+}).catch(() => {});
 </script>
 </body>
 </html>
