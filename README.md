@@ -34,7 +34,9 @@ Clients log in to a portal of their own.
 - Next appointment, messages to the nutritionist, and a chatbot for questions about their plan
 
 **Logins**
-- The admin logs in with `APP_USER` / `APP_PASSWORD`.
+- The admin first logs in with `APP_USER` / `APP_PASSWORD`, then can choose their own username and password
+  in **Settings → Your login**. Those are stored hashed in the database and replace the `.env` login.
+  Forgot them? Change `APP_PASSWORD` (in `.env` or on your host) and restart: the `.env` login works again.
 - Clients log in with their email or phone and a password. They can sign up on the login page,
   or the nutritionist can create their account. Set `ALLOW_SIGNUP=0` to allow only the second.
 - A login is locked for 15 minutes after 10 wrong passwords. Clients only ever see their own data.
@@ -89,7 +91,7 @@ Every setting is explained in [.env.example](.env.example).
 6. Deploy, open the site, log in as the admin, and set the clinic name and contact in **Settings**.
 
 **Backups:** download a backup **every week** from **Settings → Backup** and keep it somewhere private.
-It contains client health data and password hashes. The app has no restore button.
+It contains client health data and client password hashes (the admin login is left out). The app has no restore button.
 
 ## Disclaimer
 This tool drafts plans for a qualified specialist to review. It is not a substitute for professional judgement,

@@ -1,6 +1,8 @@
 """Logins: the specialist (admin, from .env) and client accounts (stored in the database).
 
-The admin logs in with APP_USER / APP_PASSWORD from .env. Clients sign up with name, phone,
+The admin logs in with APP_USER / APP_PASSWORD from .env, until they choose their own username and
+password in Settings (kept hashed in the database). Changing APP_PASSWORD in .env later brings the .env
+login back, which is how a forgotten admin password is recovered. Clients sign up with name, phone,
 email and password, and log in with their email or phone. Sessions are signed cookies.
 """
 import hashlib
@@ -33,9 +35,79 @@ def secret_key() -> str:
     return key
 
 
+def _env_tag() -> str:
+    return hashlib.sha256(("nutriai-env:" + APP_PASSWORD).encode()).hexdigest()
+
+
+def _admin_override() -> dict | None:
+    """The username/password chosen in Settings, while APP_PASSWORD in .env is still the one it replaced."""
+    pw_hash = db.get_setting("admin_hash")
+    if pw_hash and APP_PASSWORD and hmac.compare_digest(db.get_setting("admin_env", ""), _env_tag()):
+        return {"user": db.get_setting("admin_user") or APP_USER, "hash": pw_hash}
+    return None
+
+
+def admin_user() -> str:
+    o = _admin_override()
+    return o["user"] if o else APP_USER
+
+
+def _check_admin_password(password: str) -> bool:
+    o = _admin_override()
+    return check_password_hash(o["hash"], password) if o else hmac.compare_digest(password, APP_PASSWORD)
+
+
 def _admin_fingerprint() -> str:
-    # changes when APP_PASSWORD changes, which logs the admin out everywhere
-    return hashlib.sha256(("nutriai-admin:" + APP_PASSWORD).encode()).hexdigest()[:24]
+    # changes whenever the admin password changes, which logs the admin out everywhere else
+    o = _admin_override()
+    secret = ("db:" + o["hash"]) if o else APP_PASSWORD
+    return hashlib.sha256(("nutriai-admin:" + secret).encode()).hexdigest()[:24]
+
+
+def _start_admin_session():
+    session.clear()
+    session.permanent = True
+    session["role"] = "admin"
+    session["fp"] = _admin_fingerprint()
+
+
+def change_admin_login(current: str, new_user: str, new_password: str) -> str | None:
+    """Returns an error message, or None when saved. The current session stays logged in."""
+    key = "admin-change"
+    if _blocked(key):
+        return "Too many wrong passwords. Try again in 15 minutes."
+    if not current or not _check_admin_password(current):
+        _failed(key)
+        return "Your current password is wrong."
+    new_user = (new_user or "").strip()
+    if not 3 <= len(new_user) <= 64 or re.search(r"\s", new_user):
+        return "Username must be 3 to 64 characters, with no spaces."
+    if login_taken_by_client(new_user):
+        return "A client already logs in with this. Choose another username."
+    if new_password and (problem := password_problem(new_password)):
+        return problem
+    if new_password:
+        pw_hash = hash_password(new_password)
+    else:                                   # only the username changes
+        pw_hash = (_admin_override() or {}).get("hash") or hash_password(current)
+    db.set_setting("admin_user", new_user)
+    db.set_setting("admin_hash", pw_hash)
+    db.set_setting("admin_env", _env_tag())
+    _start_admin_session()
+    return None
+
+
+def login_taken_by_client(name: str) -> bool:
+    name = (name or "").strip()
+    if db.get_account(email=normalize_email(name)):
+        return True
+    phone = normalize_phone(name)
+    return len(phone.lstrip("+")) >= 7 and bool(db.get_account(phone=phone))
+
+
+def is_admin_login(email_or_phone: str) -> bool:
+    """Clients can't take the admin's username as their email or phone."""
+    return (email_or_phone or "").strip().lower() == admin_user().lower()
 
 
 def normalize_phone(phone: str) -> str:
@@ -91,12 +163,9 @@ def login(identifier: str, password: str) -> tuple[dict | None, str | None]:
     if _blocked(key):
         return None, "Too many wrong passwords. Try again in 15 minutes."
 
-    if APP_PASSWORD and hmac.compare_digest(key, APP_USER.lower()):
-        if hmac.compare_digest(password, APP_PASSWORD):
-            session.clear()
-            session.permanent = True
-            session["role"] = "admin"
-            session["fp"] = _admin_fingerprint()
+    if APP_PASSWORD and hmac.compare_digest(key, admin_user().lower()):
+        if _check_admin_password(password):
+            _start_admin_session()
             return current_user(), None
         _failed(key)
         return None, "Wrong login or password."
@@ -131,7 +200,7 @@ def current_user() -> dict | None:
     role = session.get("role")
     if role == "admin":
         if APP_PASSWORD and session.get("fp") == _admin_fingerprint():
-            return {"role": "admin", "name": APP_USER}
+            return {"role": "admin", "name": admin_user()}
         return None
     if role == "client":
         acc = db.get_account(aid=session.get("aid"))

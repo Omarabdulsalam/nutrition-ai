@@ -401,6 +401,7 @@ async function editVisit(id = null, preset = {}) {
 async function showSettings() {
   const got = await fetchFor("settings", "/api/settings"); if (!got) return;
   const saved = await fetchFor("settings", "/api/replies"); if (!saved) return;
+  const me = await fetchFor("settings", "/api/admin/login"); if (!me) return;
   replies = saved;
   put(`<div class="title"><h1>Settings</h1></div>
     <div class="pair"><div class="card"><h2>Your clinic</h2><div class="stack">
@@ -410,6 +411,13 @@ async function showSettings() {
       <div class="card"><h2>Backup</h2><p>Download a copy of all your data: clients, plans, messages, notes, appointments and meals.
         Do it every week, and keep the file private because it contains health information.</p>
         <a class="btn primary" href="/api/backup" download>${icon("save")} Download backup</a></div></div>
+    <div class="card"><h2>Your login</h2>
+      <form class="stack" id="s_login" onsubmit="event.preventDefault(); saveLogin()">
+        <label>Username<input id="s_user" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc(me.user)}" /></label>
+        <label>New password (leave empty to keep it)<input id="s_newpw" type="password" minlength="8" autocomplete="new-password" /></label>
+        <label>Current password<input id="s_curpw" type="password" autocomplete="current-password" required /></label>
+        <p class="muted" style="margin:0">This logs you out on your other devices. Forgot it later? Change APP_PASSWORD in .env (or on your host) and restart: the .env login works again.</p>
+        <div><button class="primary" type="submit">Save login</button></div></form></div>
     <div class="card"><h2>Saved replies</h2><p class="muted" style="margin-top:-6px">One per line, up to 20. They appear as buttons when you answer a client. You can edit them before sending.</p>
       <div class="stack"><textarea id="s_replies" rows="7" dir="auto" aria-label="Saved replies">${esc(replies.join("\n"))}</textarea>
         <div><button class="primary" onclick="saveReplies()">Save replies</button></div></div></div>
@@ -417,6 +425,13 @@ async function showSettings() {
 }
 async function saveClinic() {
   try { await api("/api/settings", { method:"PUT", body:{ clinic:$("#s_clinic").value, contact:$("#s_contact").value } }); toast("Clinic saved"); } catch (e) { oops(e); }
+}
+async function saveLogin() {
+  try {
+    const r = await api("/api/admin/login", { method:"PUT", body:{ user:$("#s_user").value, password:$("#s_newpw").value, current:$("#s_curpw").value } });
+    $("#s_user").value = r.user; $("#s_newpw").value = ""; $("#s_curpw").value = "";
+    toast("Login saved. Use your new username and password next time.");
+  } catch (e) { oops(e); }
 }
 async function saveReplies() {
   try { replies = await api("/api/replies", { method:"PUT", body:{ replies:$("#s_replies").value.split("\n") } }); $("#s_replies").value = replies.join("\n"); toast("Replies saved"); }

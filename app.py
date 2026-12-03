@@ -165,8 +165,8 @@ def auth_signup():
         return err("Enter a valid phone number.")
     if problem := auth.password_problem(password):
         return err(problem)
-    if email == auth.APP_USER.lower():
-        return err("This email can't be used.")
+    if auth.is_admin_login(email) or auth.is_admin_login(phone):
+        return err("This email or phone can't be used.")
     if db.get_account(email=email):
         return err("An account with this email already exists. Log in instead.", 409)
     if db.get_account(phone=phone):
@@ -209,6 +209,18 @@ def settings_put():
         if key in body:
             db.set_setting(key, str(body[key] or "").strip()[:120])
     return settings_get()
+
+
+@app.get("/api/admin/login")
+def admin_login_get():
+    return jsonify(user=auth.admin_user())
+
+
+@app.put("/api/admin/login")
+def admin_login_put():
+    b = json_body()
+    problem = auth.change_admin_login(b.get("current") or "", b.get("user") or "", b.get("password") or "")
+    return err(problem, 400) if problem else jsonify(user=auth.admin_user())
 
 
 # ---------- client portal (the logged-in client's own data only) ----------
@@ -348,6 +360,8 @@ def client_account_save(cid):
     if not acc or password:
         if problem := auth.password_problem(password):
             return err(problem)
+    if auth.is_admin_login(email) or auth.is_admin_login(phone):
+        return err("This is your own admin username. Use the client's email and phone.", 409)
     for field, value in (("email", email), ("phone", phone)):
         other = db.get_account(**{field: value})
         if other and other["client_id"] != cid:

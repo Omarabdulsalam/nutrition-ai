@@ -161,14 +161,14 @@ def set_replies(replies) -> list[str]:
 
 # ---------- backup ----------
 def backup() -> bytes:
-    """A safe copy of the database, even while it is in use. The key that signs logins is left out."""
+    """A safe copy of the database, even while it is in use. The login-signing key and admin password are left out."""
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
     try:
         src, dst = sqlite3.connect(db.DB_PATH), sqlite3.connect(path)
         try:
             src.backup(dst)
-            dst.execute("DELETE FROM settings WHERE key = 'secret_key'")
+            dst.execute("DELETE FROM settings WHERE key IN ('secret_key', 'admin_user', 'admin_hash', 'admin_env')")
             dst.commit()
             dst.execute("VACUUM")          # really removes it from the file
         finally:
